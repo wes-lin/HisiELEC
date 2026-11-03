@@ -3,6 +3,11 @@
 用户已将测试板更换为 `~/histb/debian-for-hi3798` 生成的 Debian 12。
 HisiELEC 后续开发以此系统为基础，保留原生海思 Kodi 后端；Buildroot 封装继续后置。
 
+后续测试顺序、通过条件和待测状态集中维护在
+[当前测试计划](VALIDATION.md#当前测试计划2026-11-03debian-12)。
+本文按阶段保存历史证据；最新板端为 `6.12.0-hisielec-wifi`，
+旧基线的整片结果与新默认 SDK 镜像的待测项目需分开读取。
+
 当前结果：`6.12.0-hisielec` 已写入并启动，Kodi 已设置开机启动，重启后自动进入主页。
 H.264 和 1080p HEVC Main10 均确认使用原生后端，用户确认 Main10 画面流畅、声音基本同步。
 三轮服务启停、设置持久化及 evdev/libinput 导航测试通过。尚不是独立发行镜像或长稳验收版本。
@@ -61,7 +66,7 @@ HDR 调色和“抓特务”专项按用户要求暂停。
 - Debian 工程提交：`f3315eab73ac199f770a3e11a3ced6c76eb0fbe2`，工作树干净。
 - 内核基础提交：`11d53ca7aed9b7b2a302a721e26e4d9bdd6d000d`；本地 6 个修改/新增文件已随候选包保存，并记录 SHA256。这是开发构建。
 - 候选 FIP：`bookworm/kernel-candidate/hi_kernel.bin`，14753320 字节，SHA256 `2d730d807720bd21bf7a5be503f43b7eb44002438f6f2258de5ec6e022f6f981`。
-- 内核和 18 个厂商/GPU模块版本均为 `6.12.0-hisielec`。15 个媒体模块的强未定义符号已对照内核及模块导出检查；GPU modpost 检查通过。
+- 内核和 18 个厂商/GPU 模块版本均为 `6.12.0-hisielec`。15 个媒体模块的强未定义符号已对照内核及模块导出检查；GPU modpost 检查通过。
 - uImage 头/数据 CRC、附加 FDT、FIP 分区容量、板端候选文件 SHA256 全部检查通过。
 - 原启动分区完整 32 MiB 备份 SHA256：`b24fe30a1ea09adbd7f999a8a18aeec7ca524d37d588d0763a68f3baf09aee1a`；本机和板端一致。
 - 用户已明确授权写入与重启，14753320 字节精确回读哈希通过；当前运行 `6.12.0-hisielec`，媒体池 192 MiB，CMA 总计 208 MiB。
@@ -142,7 +147,7 @@ USB 枚举也没有此前使用的 RTL8188FTV `0bda:f179`。
 已新增 `xhci-hi3798mv200.c`，依据旧 `clk-hiusb3.c` 初始化第三路
 PHY 和 xHCI，复用内核通用 xHCI 驱动。所有共享 CRG 操作使用掩码，
 保留 EHCI/OHCI 的 PHY0/PHY1；先只启用 high-speed，不改变 SATA/COMBPHY 复用。
-单独候选设备树为 `hi3798mv200-media-wifi.dts`，原媒体/GPU默认设备树不启用它。
+单独候选设备树为 `hi3798mv200-media-wifi.dts`，原媒体/GPU 默认设备树不启用它。
 源码检查、内核、配套模块及 DTB 编译通过，上板结果如下。
 
 构建隔离候选（不自动写板）：
@@ -291,7 +296,6 @@ PGS 基础位图验证通过：`make-pgs-smoke.py` 生成原创 SUP 图案，复
 最终 Main10 用户态回归通过：连续播放、暂停恢复、seek60 后继续推进及停止，
 日志 `gui-main10-regression.log`。界面切换选择需要重启应用，当前播放会停止。
 
-
 ### Wi-Fi 实机连接结果
 
 `6.12.0-hisielec-wifi` 正常启动；xHCI 第三路 USB2 枚举到 RTL8188FU，
@@ -306,8 +310,8 @@ PGS 基础位图验证通过：`make-pgs-smoke.py` 生成原创 SUP 图案，复
 有线 `192.168.5.28` 和优先默认路由保持，Wi-Fi 路由 metric 为 600；
 测试 DHCP hook 保留原 DNS 配置，避免覆盖有线设置。
 
-新内核下 H264/Main10 短播放、ALSA 和 24/50Hz 自动切换及停止恢复60Hz通过。
-新内核未重做93分钟整片；此前整片通过结果属于 `6.12.0-hisielec`。
+新内核下 H264/Main10 短播放、ALSA 和 24/50Hz 自动切换及停止恢复 60Hz 通过。
+新内核未重做 93 分钟整片；此前整片通过结果属于 `6.12.0-hisielec`。
 无线吞吐长稳、重启自动连接及物理冷启动尚未验收。
 板端日志为 `/var/log/hisielec/wifi-20261103/`，主机归档为
 `logs/20261103/wifi/`。
@@ -322,7 +326,6 @@ Wi-Fi 与短视频共存测试中，网关 ping 20/20 成功，平均约 4.01ms�
 当前监管域为 world00；开机较早的 regulatory.db 请求发生在 rootfs 可用前，
 后续需将监管数据库纳入启动环境或配置合适的加载时序。
 
-
 ### SDK / Debian 默认构建接入
 
 SDK 的 `make -f Makefile.6.12` 默认构建同一 GPU/Wi-Fi 驱动实现，
@@ -333,8 +336,32 @@ Debian 工程默认取完整平台包，安装媒体、GPU、xHCI 等模块及�
 HisiELEC 的内核构建、GPU 构建和打包脚本委托给 SDK 的共同实现，
 保留 HisiELEC 自己的版本与输出前缀，不再复制两份实现。
 
-主机测试通过 Debian 配置/密码的7项测试、签名验证的软件包解析、
+主机测试通过 Debian 配置/密码的 7 项测试、签名验证的软件包解析、
 默认平台模块目录的 depmod 和 GPU/xHCI modprobe 依赖解析。
 旧基础镜像缺少 iw 时明确拒绝发布；当前没有免密 sudo，未生成新的完整基础镜像。
 重复打包发现 fip_create 原地更新旧 FIP 的问题，共同打包器改为临时目录
 生成、全部校验后发布，失败保留原成品。
+
+## 新内核短视频回归（2026-11-03）
+
+在 `6.12.0-hisielec-wifi`（xHCI/Wi-Fi 候选内核，非 SDK 默认 `6.12.0-histb`）上执行；
+Kodi 为 `8fb2efca…`、原生库为 `f856c36f…`，GUI 为 1920×1080 双缓冲（fb0 虚拟 1920×2160），
+`videoplayer.adjustrefreshrate=2`，播放器空闲且服务 `NRestarts=0`。
+
+- H.264 `qt-audio-test-20s.mkv` 自然片尾 22.7 秒，原生送显 486 帧，ALSA RUNNING。
+- H.264 六次前后跳转 2/10/4/12/1/8 秒全部恢复推进，无新增 VDEC 释放/BUG/Oops。
+- HEVC Main10 `Tiger.on.the.Beat…mkv`：连续播放、暂停 3 秒、seek 60 秒和停止通过；
+  另六次跳转 15/75/30/120/5/150 秒全部通过，音频保持 RUNNING。
+- 自动刷新率四轮：Main10 → 1080p24（PixelClk 74250），H.264 → 1080p50（148500），
+  停止均恢复 1080p60。
+- 三轮“切换 + H.264 自然片尾”重复通过；结束后内核新增日志 30 行，
+  未发现 BUG/Oops/Call trace/OOM/VDEC 释放错误；服务未重启，显示恢复 1080p60。
+- 证据：`logs/20261103/kernel-video-regression/`。
+
+2026-11-03 18:52 启动该内核的 Tiger 整片实时监测
+（`hisielec-film-soak-wifi.service`，输出 `/var/log/hisielec/film-soak/20261103-wifi/`）。
+19:29 播放至约 39% 时用户现场确认画面正常；19:44 按用户要求停止，
+实际播放约 3115 秒（55%，未自然片尾）。用户明确要求将本项标记为通过，
+依据是同一视频此前已完整跑完及本次现场观察；因此 `6.12.0-hisielec-wifi`
+本轮没有独立完成整片自然片尾，这一限制保留，不能据此宣称该内核已独立通过整片。
+停止后显示恢复 1080p60，播放器空闲，Kodi 服务未重启，监测期间未新增内核错误。
