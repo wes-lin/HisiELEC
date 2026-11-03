@@ -4,6 +4,7 @@
 #include "histb-platform.h"
 #include <errno.h>
 #include <fcntl.h>
+#include <linux/fb.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -44,6 +45,8 @@ static const struct refresh_mode modes[] = {
 struct histb_display {
     HI_DRV_DISP_FMT_E saved;
     HI_DRV_DISP_STEREO_MODE_E stereo;
+    HI_U32 saved_width, saved_height;
+    int canvas_changed;
 };
 static int capabilities(DRV_HDMI_SINK_CAPABILITY_S *cap)
 {
@@ -68,6 +71,27 @@ struct histb_display *histb_display_open(void)
     if(HI_MPI_DISP_GetFormat(HI_DRV_DISPLAY_1,&display->stereo,&display->saved)||
        display->stereo!=HI_DRV_DISP_STEREO_NONE){
         histb_platform_release();free(display);return NULL;
+    }
+    /* The GP input canvas follows DISP virtual size, not the framebuffer.
+     * Leaving the boot canvas at 1280x720 crops a 1920x1080 framebuffer and
+     * scales its upper-left portion by 1.5, although fb-grab looks correct.
+     */
+    struct fb_var_screeninfo var={0};
+    int fd=open("/dev/fb0",O_RDONLY|O_CLOEXEC);
+    int result=fd<0?-1:ioctl(fd,FBIOGET_VSCREENINFO,&var);
+    if(fd>=0)close(fd);
+    if(result||!((var.xres==1280&&var.yres==720)||(var.xres==1920&&var.yres==1080))||
+       HI_MPI_DISP_GetVirtualScreen(HI_DRV_DISPLAY_1,&display->saved_width,&display->saved_height)){
+        histb_platform_release();free(display);return NULL;
+    }
+    if(display->saved_width!=var.xres||display->saved_height!=var.yres){
+        if(HI_MPI_DISP_SetVirtualScreen(HI_DRV_DISPLAY_1,var.xres,var.yres)){
+            HI_MPI_DISP_SetVirtualScreen(HI_DRV_DISPLAY_1,display->saved_width,display->saved_height);
+            histb_platform_release();free(display);return NULL;
+        }
+        display->canvas_changed=1;
+        fprintf(stderr,"HiSTB display canvas %ux%u -> %ux%u\n",
+                display->saved_width,display->saved_height,var.xres,var.yres);
     }
     return display;
 }
@@ -119,6 +143,9 @@ int histb_display_set_rate(struct histb_display *display,unsigned rate)
 void histb_display_close(struct histb_display *display)
 {
     if(!display)return;
+    if(display->canvas_changed)
+        fprintf(stderr,"HiSTB canvas restore=%#x\n",HI_MPI_DISP_SetVirtualScreen(
+            HI_DRV_DISPLAY_1,display->saved_width,display->saved_height));
     HI_DRV_DISP_FMT_E current;HI_DRV_DISP_STEREO_MODE_E stereo;
     if(!HI_MPI_DISP_GetFormat(HI_DRV_DISPLAY_1,&stereo,&current)&&
        (current!=display->saved||stereo!=display->stereo))

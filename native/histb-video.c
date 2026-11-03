@@ -66,6 +66,9 @@ static int create_pipeline(struct histb_video *s)
     HI_UNF_AVPLAY_FRMRATE_PARAM_S fps={HI_UNF_AVPLAY_FRMRATE_TYPE_USER,{25,0}};
     HI_DRV_WIN_ATTR_S wa={0};HI_DRV_WIN_SRC_HANDLE_S src={0};
     if(uhd)opt.enCapLevel=HI_UNF_VCODEC_CAP_LEVEL_4096x2160;
+    /* UHD web sources may have nonuniform packet timestamps despite a nominal
+     * 24fps header. Do not force their recovery clock to a fixed frame count. */
+    if(uhd)fps.enFrmRateType=HI_UNF_AVPLAY_FRMRATE_TYPE_PTS;
     fps.stSetFrmRate.u32fpsInteger=s->fps_milli/1000;
     fps.stSetFrmRate.u32fpsDecimal=s->fps_milli%1000;
     TRY(HI_MPI_VDEC_AllocChan(&s->channel,&opt));
@@ -77,7 +80,7 @@ static int create_pipeline(struct histb_video *s)
     TRY(HI_MPI_VDEC_CreatePort(s->channel,&s->port,VDEC_PORT_HD));
     TRY(HI_MPI_VDEC_SetPortType(s->channel,s->port,VDEC_PORT_TYPE_MASTER));
     wa.enDisp=HI_DRV_DISPLAY_1;wa.enARCvrs=HI_DRV_ASP_RAT_MODE_FULL;
-    wa.stOutRect.s32Width=1280;wa.stOutRect.s32Height=720;
+    wa.stOutRect.s32Width=s->screen_width;wa.stOutRect.s32Height=s->screen_height;
     wa.enDataFormat=HI_DRV_PIX_FMT_NV21;
     TRY(HI_MPI_WIN_Create(&wa,&s->window));
     src.enSrcMode=HI_ID_VDEC;src.hSrc=s->port;src.hSecondSrc=HI_INVALID_HANDLE;
