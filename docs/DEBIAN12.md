@@ -5,7 +5,7 @@ HisiELEC 后续开发以此系统为基础，保留原生海思 Kodi 后端；Bu
 
 后续测试顺序、通过条件和待测状态集中维护在
 [当前测试计划](VALIDATION.md#当前测试计划2026-11-03debian-12)。
-本文按阶段保存历史证据；最新板端为 `6.12.0-hisielec-wifi`，
+本文按阶段保存历史证据；最新板端为 `6.12.0-20261104`，
 旧基线的整片结果与新默认 SDK 镜像的待测项目需分开读取。
 
 当前结果：`6.12.0-hisielec` 已写入并启动，Kodi 已设置开机启动，重启后自动进入主页。
@@ -91,7 +91,7 @@ GUI 尺寸不支持进程内热切换；HDMI 刷新率可以在保持 GUI 尺寸
 ## HDMI 自动刷新率与整片监测（2026-11-03）
 
 原生显示后端读取电视 EDID 的 CEA VIC，向 Kodi 提供可用刷新率。
-默认启用“开始/停止时调整显示刷新率”；自动匹配保留当前 GUI 尺寸，
+自动匹配可选择“开始/停止时调整显示刷新率”；启用时保留当前 GUI 尺寸，
 避免触发 Mali 不支持的进程内画布尺寸变化。SYS/DISP 使用共享引用计数，
 播放结束释放解码器不会提前关闭显示管理器。
 
@@ -455,3 +455,94 @@ Kodi 为 `8fb2efca…`、原生库为 `f856c36f…`，GUI 为 1920×1080 双缓�
 - 证据路径：`/var/log/hisielec/wifi-20261103/load-20261103-200917/`
   （`samples.csv`、`ping-*.log`、`download.log`、`playback/`、
   `dmesg-before.log` / `dmesg-after.log`、`net-start.txt` / `net-end.txt`、`summary.txt`）。
+
+### 电视过扫描与进退片黑屏（用户偏好更新）
+
+用户确认四周裁切，并选择固定 60Hz 以减少进退片的短暂无信号。
+检查时 GUI/framebuffer/GP0/HDMI 均为 1920×1080，皮肤缩放为 0，
+板端截图内容完整；电视端过扫描为主要怀疑，尚不能由截图证明电视显示范围。
+当前设备先将 `lookandfeel.skinzoom` 设置为 -5，用户反馈缩小过多、黑边明显；
+随后调整为 -2，用户仍反馈不合适；现恢复为 0 并进入 Kodi 屏幕校准检查，
+裁切原因尚未定论，不将皮肤缩放补偿视为已修复；
+通用镜像不保存这一电视专属补偿。电视若启用点对点显示，可恢复 Kodi 缩放为 0。
+
+设备和通用原型默认将 `videoplayer.adjustrefreshrate` 设为 0（关闭），
+保持 1080p60，避免播放开始/停止时的 60↔24/50Hz HDMI 重新锁定。
+保留自动匹配能力，用户可重新启用；固定 60Hz 的 24fps 影片可能出现节奏不均。
+刷新率探针改为临时启用匹配并在结束时恢复原偏好，避免覆盖用户选择。
+
+### 1080p GUI 裁切根因与修复
+
+用户电视照片显示校准标题偏右、说明文字及底部方框大幅裁切，
+而同一画面的 framebuffer 截图居中完整；用户确认 720p 曾正常。
+检查驱动源码后确认 GP 输入画布来自 DISP VirtualScreen，
+此前仍为 1280×720，未随 framebuffer 1920×1080 更新。
+实际显示因此将左上角 720p 区域放大约 1.5 倍；此前“主要怀疑电视过扫描”的判断已被修正，
+皮肤缩放无法修复这一底层映射问题。
+
+实机将 VirtualScreen 更新为 1920×1080 后，用户确认“已经居中，图案完整”。
+原生显示上下文现读取实际 framebuffer 的 720p/1080p 尺寸，保存原虚拟尺寸，
+启动时同步虚拟画布，退出时恢复；视频窗口初始尺寸也取查询到的虚拟尺寸。
+皮肤缩放恢复为 0，保持 1080p60 及自动刷新率关闭。
+首次部署后服务启动日志确认 `display canvas 1280x720 -> 1920x1080`，
+H264/Main10 固定 60Hz 播放、音频与入队推进通过。
+证据：`logs/20261103/canvas-fixed60-probe.log`，照片现场确认与板端截图分别记录。
+此修复不要求重新刷内核。
+
+Kodi 网络设置基础版已接入，入口、安装、实测及限制见 [系统设置](SYSTEM-SETTINGS.md)。
+同页记录了启动图抓帧与“抓特务”当前回退 4K 软解的诊断证据。
+
+### 256MiB 媒体池恢复及 4K 硬解复测
+
+用户明确要求恢复验证 256MiB 配置。使用 `prepare-cma-variant.py` 对实际运行的
+`6.12.0-hisielec-wifi` FIP 只修改 DT 的 MMZ pool size；BL31、Image、GPU/Wi-Fi
+节点和模块保持不变。候选 14753556 字节，SHA256
+`ab9523decc353b8f590278f1a83cfb270b774e9234b1d6ae64854fe0fe4552da`。
+完整 p6 备份在主机 `build/hisielec/uhd256/running-kernel-partition.bin` 和板端
+`/root/hisielec-deploy/uhd256-20261103/kernel-before.bin`，SHA256
+`139334124aee6c40914d01574c9f16bd4ce20d16b56ef2bb63146247d20e6583`。
+候选已写入、回读一致并重启，池为 256MiB，CMA 总计 272MiB，Wi-Fi 自动连接及 Kodi 启动正常。
+
+“抓特务”3840×1616 Main10 HDR 已恢复 `HiSTB VDEC`，有真实原生 WIN 和 ALSA 运行，
+用户首次观察确认“画面流畅，声音基本同步”。约 341 秒连续性检查完成，
+最后队列 7845、清理状态 0，没有新增内核释放/崩溃错误。
+这轮探针只验收硬解、推进、音频运行与内核错误，不代表整片同步或 HDR 色彩通过。
+后段发现视频 PTS 落后主时钟数秒，原连续性结果不能用作长期音画同步验收。
+
+原片前 220 秒的包时间戳检查有 5031 个视频包，间隔并非均匀的 1/24 秒。
+UHD 路径此前使用固定 USER 帧率恢复；现改为 PTS 恢复，1080p 路径保持原策略。
+针对原片约 120 ～ 220 秒重新跳转播放，19 次采样的驱动视频 PTS 与播放时钟差绝对值
+最大 0.277 秒，没有重现数秒偏离。该指标包含采样时差和 WIN 队列，不是物理口型偏差。
+修正后这一轮用户未注意到，现场确认仍保留待测，不能挪用修正前的反馈。
+
+日志：`logs/20261103/uhd256/board/`、`uhd256-pts-check/`、
+`source-packets.log`。当前板端启动镜像为 256MiB 变体；SDK 默认基础包仍为 192MiB，
+尚未将这轮变体作为通用默认镜像发布。4K 整片、复杂 seek、HDR 输出颜色继续专项验收。
+
+### 2026-11-04：HisiELEC 设置与温度
+
+入口改名为 HisiELEC，复用 LibreELEC 图标和窗口资源。Wi-Fi 新增按热点保存的 DHCP/静态 IPv4、掩码、网关和 DNS，板端静态/重连/DHCP 及恢复测试通过，保持有线优先。Kodi cputempcommand 通过格式转换调用既有 hisilicon-temperature，实测读到 69°C。详情及范围见 [系统设置](SYSTEM-SETTINGS.md)。
+
+### 2026-11-04：内核版本日期后缀与重编上板
+
+内核发布名改为 `6.12.0-YYYYMMDD`：`build-bookworm-kernel.sh` 注入
+`HISTB_PLATFORM_RELEASE`，`stage-bookworm-kernel.sh` 按该格式动态校验。
+本次以 Wi-Fi 变体（xHCI + `hi3798mv200-media-wifi.dtb`）重编并写入，
+运行版本为 `6.12.0-20261104`。
+
+写入前完整备份 p6：板端 `kernel-20261104/kernel-before.bin`，33554432 字节，
+SHA256 `3f2476b321a98320185eea047202a674f3c812fad2315d05a2d5325abcd4a933`。
+候选 FIP 以 192 MiB 媒体池构建，上板前用 `prepare-cma-variant.py` 调整为 256 MiB，
+14753556 字节，SHA256 `455c752896ca2543cc7c09249ef7556fa4c96ee4010e4307f7e647f1994a337e`，
+写入后精确回读一致。
+
+内核版本变更时同步更新 `/opt/hisielec/modules/`：`kernel-release.txt` 与三个 GPU 模块
+（`mali.ko`、`clk-hi3798mv200-gpu.ko`、`hi3798mv200-gpu-regulator.ko`）必须与运行内核同版本，
+否则 `prepare-platform.sh` 以 “Kernel release differs from the tested prototype” 退出。
+新版本媒体/GPU 模块同时安装到 `/usr/lib/modules/6.12.0-20261104/` 并执行 `depmod`。
+
+冷启动验证：`uname -r` 为 `6.12.0-20261104`；MMZ 池 256 MiB（CMA 总计 272 MiB）；
+eth0 与 `wlx38839a920642` 均正常；Mali 已加载且 `/dev/mali` 存在；
+Kodi 服务 `active`、`NRestarts=0`，日志为
+`GUI format 1920x1080, Display HDMI: 1920x1080 @ 60.00Hz`；
+dmesg 无 BUG/Oops/Call trace/vermagic 错误。
