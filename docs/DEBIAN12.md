@@ -365,3 +365,93 @@ Kodi 为 `8fb2efca…`、原生库为 `f856c36f…`，GUI 为 1920×1080 双缓�
 依据是同一视频此前已完整跑完及本次现场观察；因此 `6.12.0-hisielec-wifi`
 本轮没有独立完成整片自然片尾，这一限制保留，不能据此宣称该内核已独立通过整片。
 停止后显示恢复 1080p60，播放器空闲，Kodi 服务未重启，监测期间未新增内核错误。
+
+## Wi-Fi 持久化与 30 分钟负载（2026-11-03）
+
+### 持久化改造
+
+板端原有手工 `wpa_supplicant -B -i <iface>` + `dhclient` 已固化为 systemd 服务：
+
+- `hisielec-wifi.service`（`Type=simple`，`Restart=always`，`RestartSec=5`）：
+  等待 `wlx38839a920642` 出现 → 启动 supplicant（日志 `/var/log/hisielec/wifi.log`）→
+  等待 `wpa_state=COMPLETED` → `dhclient -4 -1 -sf wifi-dhcp-hook.sh` 获取地址；
+  启动前清理遗留的 dhclient PID，避免重复租约。
+- `hisielec-wifi-watchdog.timer`（每 15 秒，`OnBootSec=45s`）：
+  `wpa_cli disconnect` 后 supplicant 会停在 `DISCONNECTED` 且不会自行重连，这是
+  `Restart=always` 覆盖不到的场景。看门狗连续 2 次（约 30 秒）检测到非 `COMPLETED`
+  即执行 `wpa_cli reconnect`；再等 5 秒仍未恢复则 `systemctl restart hisielec-wifi.service`。
+- WPA 配置仍为 `/etc/wpa_supplicant/hisielec-wifi-test.conf`（`chmod 600`），
+  安装脚本只引用路径、不复制内容，仓库中不含热点 PSK。
+- 可复现脚本：`scripts/install-wifi-persistence.sh`（可选参数为接口、WPA 配置、DHCP hook，
+  已通过 `bash -n`）；负载脚本：`scripts/board-wifi-load.sh`。
+
+### 开机与恢复验证
+
+时间戳取自板端 `/var/log/syslog` 与 `journalctl -u hisielec-wifi.service`：
+
+| 场景     | 关键时间线                                                                                                     | 结果                                                  |
+| -------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| 真实重启 | 19:54:25 进入新 boot；19:54:28 服务启动；19:54:31 完成关联；19:54:32 DHCPACK `192.168.5.16`                    | 开机约 7 秒（服务启动后 4 秒）自动联网；Kodi 同时自启 |
+| 主动断线 | 19:56:34.7 `wpa_cli disconnect`；19:56:43/59 看门狗连续两次 `DISCONNECTED`；19:57:00.7 重新关联；19:57:04 结束 | 约 26 秒自动恢复，无需人工干预                        |
+| 进程崩溃 | 19:57:17 `kill -9` supplicant（`status=9/KILL`）；19:57:22 systemd 重启；19:57:23.5 关联；19:57:24 DHCPACK     | 约 7 秒重新关联并重新绑定地址，`NRestarts` 递增       |
+
+两个 unit 当前均为 `enabled` + `active`；`hisielec-wifi.service` 运行稳定后
+`NRestarts=1`（即上述崩溃测试触发的一次重启，之后未再重启）。
+
+### 30 分钟持续传输 + 硬解并发
+
+执行命令：
+
+```sh
+/root/hisielec-deploy/board-wifi-load.sh 1800 \
+  /var/log/hisielec/wifi-20261103/load-20261103-200917 \
+  "/mnt/media/5e0d38b8-3882-4723-b6e2-81a5d48ac16c/Tiger.on.the.Beat.1988.BluRay.1080p.x265.10bit.2Audio.-SSDSSE.mkv" \
+  wlx38839a920642 \
+  https://mirrors.tuna.tsinghua.edu.cn/ubuntu-releases/22.04/ubuntu-22.04.5-live-server-amd64.iso \
+  101.6.15.130
+```
+
+期间每 30 秒采样资源与网卡计数；`ping -I wlx38839a920642` 同时探测网关
+`192.168.5.1` 与公网 `223.5.5.5`；板端用 `wget --bind-address=192.168.5.16`
+持续下载（为下载目的 IP 加 `/32` 无线路由，确保流量不落到 `eth0`），
+并用 `board-film-soak.py` 同步播放 Tiger（HEVC Main10 1080p）。
+
+实测 1808 秒（30.1 分钟）：
+
+- 吞吐：无线 `rx_bytes` 增量 8,667,201,922 B ≈ **8.07 GiB**，平均 **4.80 MB/s
+  （4.57 MiB/s，38.4 Mbit/s）**；`tx_bytes` 增量 270,205,733 B。
+- 链路：启动时 `-35 dBm` / tx 43.3 Mbit/s，结束时 `-44 dBm` / tx 39.0 Mbit/s，
+  SSID `ZTE-1003`，2.4 GHz（2452 MHz）。
+- 丢包：网关 1802 发 1801 收（**0.055%**，avg 84.8 ms，max 346.7 ms）；
+  公网 1802 发 1800 收（**0.111%**，avg 102.4 ms，max 363.2 ms）。
+  高 RTT/抖动与下载占满链路一致，属于缓冲区膨胀现象，不影响连通性。
+- 无线计数：`rx_errors`、`tx_errors`、`rx_dropped`、`tx_dropped`、`rx_crc_errors`
+  全程为 0。
+- 资源：`MemAvailable` 672,932–793,672 kB；Kodi `VmRSS` 105,424–107,344 kB
+  （起始 106,692，结束 105,424），**无持续增长**；`load1` 8.65–10.03；
+  板端无温度传感器，`temp_millic` 恒为 0。
+- 播放：Tiger 推进至 1784.6 秒 / 5581.4 秒（32%），按测试时长停止，**非自然片尾**；
+  59 个运行期采样全部为 `hdmi=1080p24`、`audio_running=true`；停止后恢复 `1080p60`，
+  Kodi 服务未重启。
+- 内核：`dmesg` 新增 2 行，均为 VDEC 打开时的
+  `Not found module ID: 0x0000000a` / `Get demux function err`（发生在播放启动瞬间，
+  前两次中止的尝试也各出现一次），随后播放正常；**无 BUG/Oops/Call trace/OOM/VDEC
+  释放错误**。
+- CMA：`CmaFree` 由 170,884 kB → 59,848 kB → 约 875 秒起多次为 **0 kB**，
+  之后长期处于低位；停止播放与下载后回升至 **96,296 kB（约 94 MiB）** 并稳定。
+  本轮未造成播放失败，但持续硬解时 CMA 余量极低，是 4K/HDR 专项的主要风险点。
+
+### 说明与限制
+
+- 同目录的 `result.json`（17:06）是接入阶段的 `basic-connectivity-pass`，
+  其中 “throughput soak not run / boot auto-connect not configured” 已被本节结论取代；
+  持久化与负载结论以本节及 `load-20261103-200917/` 为准。
+- 前两次负载尝试（`load-20261103-200009` 226 秒、`load-20261103-200359` 310 秒）
+  因监控进程提前退出而中止（播放结果 `cancelled`），不作为有效样本。
+- Debian 自带 `wpa_supplicant.service`（D-Bus 模式，未绑定接口）仍为
+  `enabled`/`active`，与本服务并存；本轮未观察到冲突，镜像固化时可评估关闭。
+- 本项只证明 1080p Main10 与 2.4 GHz 下的持久化、恢复和并发稳定性，
+  不代表 5 GHz、4K/HDR 或物理冷启动已通过。
+- 证据路径：`/var/log/hisielec/wifi-20261103/load-20261103-200917/`
+  （`samples.csv`、`ping-*.log`、`download.log`、`playback/`、
+  `dmesg-before.log` / `dmesg-after.log`、`net-start.txt` / `net-end.txt`、`summary.txt`）。
