@@ -12,7 +12,10 @@ DHCP_HOOK=${3:-/root/hisielec-deploy/wifi-dhcp-hook.sh}
 [ "$(id -u)" -eq 0 ] || { echo "must run as root" >&2; exit 1; }
 [ -f "$CONF" ] || { echo "missing WPA config: $CONF" >&2; exit 1; }
 [ -x "$DHCP_HOOK" ] || { echo "missing DHCP hook: $DHCP_HOOK" >&2; exit 1; }
-[ -e "/sys/class/net/$IFACE" ] || { echo "missing interface: $IFACE" >&2; exit 1; }
+if [ "${SKIP_IFACE_CHECK:-0}" != "1" ] && [ ! -e "/sys/class/net/$IFACE" ]; then
+    echo "missing interface: $IFACE (set SKIP_IFACE_CHECK=1 to install the shutdown hook only)" >&2
+    exit 1
+fi
 
 if pgrep -f "wpa_supplicant -B -i $IFACE" >/dev/null 2>&1; then
     echo "manual supplicant is running; stop it before installing the service" >&2
@@ -93,8 +96,63 @@ AccuracySec=1s
 WantedBy=timers.target
 EOF
 
+# The board never cuts VBUS to the USB Wi-Fi port, so a warm reboot leaves the
+# RTL8188FU running its firmware.  The next probe then fails with
+# "rtl8xxxu_init_device: Failed power on" (-EBUSY) and wlx* never appears.
+# Unbinding the interface before shutdown runs rtl8xxxu_disconnect(), which
+# calls rtl8188fu_power_off() and puts the chip back into the disabled/LPS
+# state expected by the next boot.
+cat >/usr/local/sbin/hisielec-wifi-poweroff.sh <<'EOF'
+#!/bin/sh
+# Runs at shutdown/reboot only (ExecStop of hisielec-wifi-poweroff.service).
+# Only the RTL8188FU device is touched: unbinding runs rtl8xxxu_disconnect(),
+# which calls rtl8188fu_power_off() and leaves the chip in the disabled/LPS
+# state expected by the next boot.  Other USB devices (remote receivers,
+# storage) must not be disturbed.
+LOG=/var/log/hisielec/wifi-poweroff.log
+{
+    echo "--- $(date -Is) ---"
+    targets=
+    for intf in /sys/bus/usb/drivers/rtl8xxxu/*:*; do
+        [ -e "$intf" ] || continue
+        dev=$(dirname "$(readlink -f "$intf")")
+        id=$(basename "$intf")
+        echo "unbind $id"
+        echo "$id" > /sys/bus/usb/drivers/rtl8xxxu/unbind 2>&1 || true
+        targets="$targets $dev"
+    done
+    for dev in $targets; do
+        port=$(readlink -f "$dev/port" 2>/dev/null) || continue
+        [ -e "$port/disable" ] || continue
+        echo "port off $(basename "$dev") -> $port"
+        echo 1 > "$port/disable" 2>&1 || true
+    done
+} >>"$LOG" 2>&1
+exit 0
+EOF
+chmod 755 /usr/local/sbin/hisielec-wifi-poweroff.sh
+
+cat >/etc/systemd/system/hisielec-wifi-poweroff.service <<'EOF'
+[Unit]
+Description=HisiELEC Wi-Fi power off before shutdown
+DefaultDependencies=no
+Before=shutdown.target reboot.target halt.target
+Before=hisielec-wifi.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=/usr/local/sbin/hisielec-wifi-poweroff.sh
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
 systemctl daemon-reload
 systemctl enable hisielec-wifi.service hisielec-wifi-watchdog.timer
+systemctl enable hisielec-wifi-poweroff.service
 if systemctl is-active --quiet hisielec-wifi.service; then
     echo "hisielec-wifi.service already active; watchdog timer (re)started"
 else
