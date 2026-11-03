@@ -16,6 +16,7 @@ if not (installed / 'lib/kodi/kodi-histb').is_file():
     raise SystemExit('Install Kodi successfully before packaging')
 shutil.copytree(installed, base, dirs_exist_ok=True)
 (base / 'lib/kodi/addons').mkdir(parents=True, exist_ok=True)
+shutil.copytree(root / 'addons', base / 'share/kodi/addons', dirs_exist_ok=True)
 subprocess.run(['python3', str(root / 'scripts/configure-bookworm-skin.py'), str(base)], check=True)
 if not (base / 'lib/kodi/kodi-histb').is_file():
     raise SystemExit('Install Kodi successfully before packaging')
@@ -47,7 +48,7 @@ for name in ['libstdc++.so.6', 'libgcc_s.so.1', 'libatomic.so.1']:
 shutil.copy2(work / 'native-video/libhisielec-video.so', base / 'lib')
 shutil.rmtree(base / 'modules', ignore_errors=True)
 shutil.copytree(work / 'bookworm/gpu/modules', base / 'modules')
-for name in ['start-kodi.sh', 'kodi-session.sh', 'gui-mode.py', 'kodi-rpc.py', 'kodi-control', 'prepare-platform.sh', 'check-platform.sh', 'hisielec.service']:
+for name in ['start-kodi.sh', 'kodi-session.sh', 'gui-mode.py', 'kodi-rpc.py', 'kodi-control', 'prepare-platform.sh', 'check-platform.sh', 'hisielec.service', 'network-settings', 'network-settings.py', 'enable-settings.sh', 'network-service', 'network-service.py', 'network-address.py', 'network-dhcp-hook', 'kodi-temperature', 'configure-temperature.py']:
     shutil.copy2(root / 'runtime' / name, base / name)
 shutil.copytree(root / 'runtime/userdata', base / 'default-userdata', dirs_exist_ok=True)
 fonts = base / 'etc/fonts'

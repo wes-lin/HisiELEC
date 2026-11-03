@@ -14,6 +14,7 @@ StateDirectory=hisielec
 LogsDirectory=hisielec
 WorkingDirectory=/opt/hisielec
 ExecStart=/opt/hisielec/start-kodi.sh
+ExecStartPost=-/opt/hisielec/enable-settings.sh
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=20

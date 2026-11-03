@@ -1,0 +1,7 @@
+#!/bin/sh
+# Kodi expects an integer followed by a separate C/F scale character.
+# The board helper emits a decimal and a UTF-8 degree symbol.
+unset LD_LIBRARY_PATH PYTHONHOME
+LC_ALL=C /usr/local/sbin/hisilicon-temperature 2>/dev/null | LC_ALL=C awk '
+/^-?[0-9]+([.][0-9]+)?/ { printf "%d C\n", $0 + 0; found=1; exit }
+END { if (!found) exit 1 }'

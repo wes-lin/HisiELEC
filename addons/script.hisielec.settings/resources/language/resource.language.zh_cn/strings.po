@@ -1,0 +1,312 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_CN\n"
+
+msgctxt "#32000"
+msgid "HisiELEC"
+msgstr "HisiELEC"
+
+msgctxt "#32001"
+msgid "Network"
+msgstr "网络"
+
+msgctxt "#32002"
+msgid "Connections"
+msgstr "连接"
+
+msgctxt "#32003"
+msgid "Close"
+msgstr "关闭"
+
+msgctxt "#32004"
+msgid "Refresh"
+msgstr "刷新"
+
+msgctxt "#32005"
+msgid "Select a category, then press OK."
+msgstr "选择栏目后按确定；返回键退出。"
+
+msgctxt "#32006"
+msgid "Network status"
+msgstr "网络状态"
+
+msgctxt "#32007"
+msgid "Wi-Fi network"
+msgstr "无线热点"
+
+msgctxt "#32008"
+msgid "Not connected"
+msgstr "未连接"
+
+msgctxt "#32009"
+msgid "Wireless IPv4"
+msgstr "无线 IPv4"
+
+msgctxt "#32010"
+msgid "No address"
+msgstr "未获取地址"
+
+msgctxt "#32011"
+msgid "Ethernet"
+msgstr "有线网络"
+
+msgctxt "#32012"
+msgid "Connect automatically at startup"
+msgstr "开机自动连接"
+
+msgctxt "#32013"
+msgid "On"
+msgstr "开启"
+
+msgctxt "#32014"
+msgid "Off"
+msgstr "关闭"
+
+msgctxt "#32015"
+msgid "Saved network"
+msgstr "已保存热点"
+
+msgctxt "#32016"
+msgid "None"
+msgstr "无"
+
+msgctxt "#32017"
+msgid "Connected"
+msgstr "已连接"
+
+msgctxt "#32018"
+msgid "Saved"
+msgstr "已保存"
+
+msgctxt "#32019"
+msgid "Available"
+msgstr "可用"
+
+msgctxt "#32020"
+msgid "Secured"
+msgstr "加密"
+
+msgctxt "#32021"
+msgid "Open"
+msgstr "开放"
+
+msgctxt "#32022"
+msgid "Connect"
+msgstr "连接"
+
+msgctxt "#32023"
+msgid "Disconnect"
+msgstr "断开"
+
+msgctxt "#32024"
+msgid "Enter password again"
+msgstr "重新输入密码"
+
+msgctxt "#32025"
+msgid "Forget this network"
+msgstr "忘记此网络"
+
+msgctxt "#32026"
+msgid "Back"
+msgstr "返回"
+
+msgctxt "#32027"
+msgid "Enter Wi-Fi password"
+msgstr "输入 Wi-Fi 密码"
+
+msgctxt "#32028"
+msgid "This network has no encryption. Connect anyway?"
+msgstr "该热点未加密，是否连接？"
+
+msgctxt "#32029"
+msgid "This authentication method is not supported yet."
+msgstr "尚未支持此认证方式。"
+
+msgctxt "#32030"
+msgid "Forget this network and disable its automatic connection?"
+msgstr "忘记此网络并关闭其开机自动连接？"
+
+msgctxt "#32031"
+msgid "Please wait…"
+msgstr "正在处理，请稍候…"
+
+msgctxt "#32032"
+msgid "No networks found. Press Refresh to scan again."
+msgstr "未发现热点，请按刷新重新扫描。"
+
+msgctxt "#32033"
+msgid "Scanning"
+msgstr "正在扫描"
+
+msgctxt "#32034"
+msgid "Connecting"
+msgstr "正在连接"
+
+msgctxt "#32035"
+msgid "Authenticating"
+msgstr "正在认证"
+
+msgctxt "#32036"
+msgid "Disabled"
+msgstr "已关闭"
+
+msgctxt "#32037"
+msgid "Idle"
+msgstr "空闲"
+
+msgctxt "#32038"
+msgid "Processing"
+msgstr "正在处理"
+
+msgctxt "#32039"
+msgid "Connected to {}\nIPv4: {}"
+msgstr "已连接 {}\nIPv4：{}"
+
+msgctxt "#32040"
+msgid "SSID: {}\nStatus: {}\nWireless IPv4: {}\nEthernet: {}\nAutomatic connection: {}"
+msgstr "热点：{}\n状态：{}\n无线 IPv4：{}\n有线：{}\n自动连接：{}"
+
+msgctxt "#32041"
+msgid "Connection and address setup timed out. The previous configuration was restored."
+msgstr "连接或获取地址超时，已恢复原配置。"
+
+msgctxt "#32042"
+msgid "No wireless adapter was found."
+msgstr "没有识别到无线网卡。"
+
+msgctxt "#32043"
+msgid "Another network operation is running."
+msgstr "另一个网络操作正在进行。"
+
+msgctxt "#32044"
+msgid "The network name is invalid."
+msgstr "热点名称无效。"
+
+msgctxt "#32045"
+msgid "Use an 8–63 byte password, or a 64 digit hexadecimal key."
+msgstr "密码须为8至63字节，或64位十六进制密钥。"
+
+msgctxt "#32046"
+msgid "No network has been saved yet."
+msgstr "还没有保存的热点。"
+
+msgctxt "#32047"
+msgid "The saved network could not be reached."
+msgstr "暂时无法连接已保存热点。"
+
+msgctxt "#32048"
+msgid "This is not the saved network."
+msgstr "此热点不是已保存的网络。"
+
+msgctxt "#32049"
+msgid "Another network manager is already active."
+msgstr "系统已有其他网络管理器。"
+
+msgctxt "#32050"
+msgid "The HisiELEC network service is unavailable."
+msgstr "HisiELEC 网络服务不可用。"
+
+msgctxt "#32051"
+msgid "Could not contact the network service."
+msgstr "无法联系网络服务。"
+
+msgctxt "#32052"
+msgid "The network operation failed. Check the system service."
+msgstr "网络操作失败，请检查系统服务。"
+
+msgctxt "#32053"
+msgid "Wi-Fi"
+msgstr "无线网络"
+
+msgctxt "#32054"
+msgid "Network details and automatic connection"
+msgstr "网络信息与自动连接"
+
+msgctxt "#32055"
+msgid "Select a network to connect, disconnect or forget it."
+msgstr "选中热点后可连接、断开或忘记。"
+
+msgctxt "#32056"
+msgid "Signal"
+msgstr "信号"
+
+msgctxt "#32057"
+msgid "Enable"
+msgstr "开启"
+
+msgctxt "#32058"
+msgid "Disable"
+msgstr "关闭"
+
+msgctxt "#32059"
+msgid "IPv4 configuration"
+msgstr "IPv4 配置"
+
+msgctxt "#32060"
+msgid "Method"
+msgstr "地址获取方式"
+
+msgctxt "#32061"
+msgid "Automatic (DHCP)"
+msgstr "自动（DHCP）"
+
+msgctxt "#32062"
+msgid "Manual (static)"
+msgstr "手动（静态 IP）"
+
+msgctxt "#32063"
+msgid "IP address"
+msgstr "IP 地址"
+
+msgctxt "#32064"
+msgid "Subnet mask"
+msgstr "子网掩码"
+
+msgctxt "#32065"
+msgid "Gateway"
+msgstr "网关"
+
+msgctxt "#32066"
+msgid "DNS servers"
+msgstr "DNS 服务器"
+
+msgctxt "#32067"
+msgid "Apply"
+msgstr "应用"
+
+msgctxt "#32068"
+msgid "Cancel"
+msgstr "取消"
+
+msgctxt "#32069"
+msgid "Separate DNS addresses with commas. Empty uses DHCP DNS."
+msgstr "多个 DNS 用逗号分隔；留空使用 DHCP 提供的 DNS。"
+
+msgctxt "#32070"
+msgid "Apply this configuration? Wi-Fi will reconnect."
+msgstr "应用此配置？无线网络将重新连接。"
+
+msgctxt "#32071"
+msgid "Invalid IPv4 address, subnet mask, gateway or DNS."
+msgstr "IP 地址、子网掩码、网关或 DNS 无效。"
+
+msgctxt "#32072"
+msgid "Configuration applied"
+msgstr "配置已应用"
+
+msgctxt "#32073"
+msgid "Automatic"
+msgstr "自动"
+
+msgctxt "#32074"
+msgid "Configure the saved network first."
+msgstr "请先连接并保存此热点。"
+
+msgctxt "#32075"
+msgid "The network service needs an upgrade."
+msgstr "需要升级网络服务。"
+
+msgctxt "#32076"
+msgid "DNS is managed by another system service."
+msgstr "DNS 由其他系统服务管理。"

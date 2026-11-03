@@ -44,6 +44,7 @@ chown -R root:root "$stage"
 if [[ -e /opt/hisielec ]]; then mv /opt/hisielec /opt/hisielec.previous; fi
 mv "$stage" /opt/hisielec
 install -m644 "$script_dir/../runtime/hisielec.service" /etc/systemd/system/hisielec.service
+bash "$script_dir/install-network-settings.sh" /opt/hisielec
 systemctl daemon-reload
 rm -rf -- /opt/hisielec.previous
 echo 'Installed /opt/hisielec. Start/enable the service after the matching kernel is running.'

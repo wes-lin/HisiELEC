@@ -1,0 +1,249 @@
+<?xml version='1.0' encoding='utf-8'?>
+<window>
+  <defaultcontrol always="true">1000</defaultcontrol>
+  <allowoverlay>no</allowoverlay>
+  <controls>
+    <control type="image">
+      <width>1920</width>
+      <height>1080</height>
+      <texture>bg.jpg</texture>
+    </control>
+    <control type="group">
+      <left>110</left>
+      <control type="image">
+        <left>-20</left>
+        <top>138</top>
+        <width>440</width>
+        <height>792</height>
+        <texture border="22">dialog-bg.png</texture>
+      </control>
+      <control type="image">
+        <left>420</left>
+        <top>138</top>
+        <width>1300</width>
+        <height>792</height>
+        <texture border="22">dialog-bg.png</texture>
+      </control>
+      <control type="image">
+        <description>Dialog Header image</description>
+        <left>442</left>
+        <top>770</top>
+        <width>1256</width>
+        <height>3</height>
+        <texture colordiffuse="FF12B2E7" border="2">separator-grey.png</texture>
+      </control>
+      <control type="image">
+        <left>0</left>
+        <top>770</top>
+        <width>400</width>
+        <height>3</height>
+        <texture colordiffuse="FF12B2E7" border="2">separator-grey.png</texture>
+      </control>
+      <control type="list" id="1000">
+        <left>0</left>
+        <top>160</top>
+        <width>440</width>
+        <height>600</height>
+        <onleft>1000</onleft>
+        <pagecontrol>-</pagecontrol>
+        <scrolltime>300</scrolltime>
+        <itemlayout height="75" width="396">
+          <control type="image">
+            <left>2</left>
+            <height>75</height>
+            <width>396</width>
+            <texture border="2">separator.png</texture>
+          </control>
+          <control type="label">
+            <left>30</left>
+            <top>10</top>
+            <width>240</width>
+            <height>55</height>
+            <aligny>center</aligny>
+            <font>font27</font>
+            <textcolor>white</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+        </itemlayout>
+        <focusedlayout height="75" width="396">
+          <control type="image">
+            <left>2</left>
+            <height>75</height>
+            <width>396</width>
+            <texture colordiffuse="FF12B2E7">focus.png</texture>
+          </control>
+          <control type="label">
+            <left>30</left>
+            <top>10</top>
+            <width>240</width>
+            <height>55</height>
+            <aligny>center</aligny>
+            <font>font27</font>
+            <textcolor>white</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+        </focusedlayout>
+        <onright>1200</onright>
+        <onup>1000</onup>
+        <ondown>1000</ondown>
+      </control>
+    </control>
+    <control type="label" id="20">
+      <left>110</left>
+      <top>55</top>
+      <width>1600</width>
+      <height>70</height>
+      <font>font37</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <label>HisiELEC</label>
+    </control>
+    <control type="label" id="21">
+      <left>580</left>
+      <top>170</top>
+      <width>1220</width>
+      <height>58</height>
+      <font>font30</font>
+      <textcolor>FFFFFFFF</textcolor>
+    </control>
+    <control type="label" id="22">
+      <left>580</left>
+      <top>235</top>
+      <width>1220</width>
+      <height>45</height>
+      <font>font20</font>
+      <textcolor>FFAABCCD</textcolor>
+    </control>
+    <control type="list" id="1200">
+      <left>552</left>
+      <top>295</top>
+      <width>1256</width>
+      <height>440</height>
+      <scrolltime>200</scrolltime>
+      <onleft>1000</onleft>
+      <onright>1200</onright>
+      <onup>1200</onup>
+      <ondown>2000</ondown>
+      <itemlayout height="88" width="1260">
+        <control type="label">
+          <left>95</left>
+          <top>5</top>
+          <width>930</width>
+          <height>40</height>
+          <font>font27</font>
+          <textcolor>FFFFFFFF</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <left>95</left>
+          <top>45</top>
+          <width>930</width>
+          <height>32</height>
+          <font>font20</font>
+          <textcolor>FFAFBFCD</textcolor>
+          <label>$INFO[ListItem.Label2]</label>
+        </control>
+        <control type="label">
+          <left>1030</left>
+          <top>20</top>
+          <width>210</width>
+          <height>42</height>
+          <align>right</align>
+          <font>font20</font>
+          <textcolor>FF7CD7F1</textcolor>
+          <label>$INFO[ListItem.Property(signal)]</label>
+        </control>
+        <control type="image">
+          <left>25</left>
+          <top>20</top>
+          <width>48</width>
+          <height>48</height>
+          <aspectratio>keep</aspectratio>
+          <texture>$INFO[ListItem.Property(icon)]</texture>
+        </control>
+      </itemlayout>
+      <focusedlayout height="88" width="1260">
+        <control type="image">
+          <width>1260</width>
+          <height>85</height>
+          <texture colordiffuse="FF12B2E7">focus.png</texture>
+        </control>
+        <control type="label">
+          <left>95</left>
+          <top>5</top>
+          <width>930</width>
+          <height>40</height>
+          <font>font27</font>
+          <textcolor>FFFFFFFF</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <left>95</left>
+          <top>45</top>
+          <width>930</width>
+          <height>32</height>
+          <font>font20</font>
+          <textcolor>FFE1EFF7</textcolor>
+          <label>$INFO[ListItem.Label2]</label>
+        </control>
+        <control type="label">
+          <left>1030</left>
+          <top>20</top>
+          <width>210</width>
+          <height>42</height>
+          <align>right</align>
+          <font>font20</font>
+          <textcolor>FFFFFFFF</textcolor>
+          <label>$INFO[ListItem.Property(signal)]</label>
+        </control>
+        <control type="image">
+          <left>25</left>
+          <top>20</top>
+          <width>48</width>
+          <height>48</height>
+          <aspectratio>keep</aspectratio>
+          <texture>$INFO[ListItem.Property(icon)]</texture>
+        </control>
+      </focusedlayout>
+    </control>
+    <control type="label" id="23">
+      <left>110</left>
+      <top>950</top>
+      <width>1600</width>
+      <height>60</height>
+      <font>font20</font>
+      <textcolor>FFAABCCD</textcolor>
+    </control>
+    <control type="button" id="2000">
+      <left>1210</left>
+      <top>810</top>
+      <width>300</width>
+      <height>75</height>
+      <texturefocus border="40" colordiffuse="FF12B2E7">button-fo.png</texturefocus>
+      <texturenofocus colordiffuse="71FFFFFF" border="40">button-nofo.png</texturenofocus>
+      <label />
+      <font>font27</font>
+      <textcolor>white</textcolor>
+      <align>center</align>
+      <onup>1200</onup>
+      <ondown>1200</ondown>
+      <onleft>1000</onleft>
+      <onright>2001</onright>
+    </control>
+    <control type="button" id="2001">
+      <left>1510</left>
+      <top>810</top>
+      <width>300</width>
+      <height>75</height>
+      <texturefocus border="40" colordiffuse="FF12B2E7">button-fo.png</texturefocus>
+      <texturenofocus colordiffuse="71FFFFFF" border="40">button-nofo.png</texturenofocus>
+      <label />
+      <font>font27</font>
+      <textcolor>white</textcolor>
+      <align>center</align>
+      <onup>1200</onup>
+      <ondown>1200</ondown>
+      <onleft>2000</onleft>
+      <onright>2000</onright>
+    </control>
+  </controls>
+</window>

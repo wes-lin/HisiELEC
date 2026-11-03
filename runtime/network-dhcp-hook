@@ -1,0 +1,4 @@
+#!/bin/sh
+export LD_LIBRARY_PATH=/opt/hisielec/lib
+export PYTHONHOME=/opt/hisielec
+exec /opt/hisielec/bin/python3.11 /opt/hisielec/network-address.py

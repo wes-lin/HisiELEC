@@ -1,4 +1,5 @@
 <advancedsettings>
+  <cputempcommand>/opt/hisielec/kodi-temperature</cputempcommand>
   <loglevel hide="false">1</loglevel>
   <jsonrpc><tcpport>9090</tcpport></jsonrpc>
   <gui><algorithmdirtyregions>0</algorithmdirtyregions></gui>

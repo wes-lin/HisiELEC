@@ -24,3 +24,16 @@ if changed:
     ET.indent(tree, space='  ')
     tree.write(path, encoding='utf-8', xml_declaration=True)
 print('Estuary CJK font entries updated:', changed)
+
+# Reuse Estuary's existing distribution-settings slot and navigation layout.
+settings = a.application / 'share/kodi/addons/skin.estuary/xml/Settings.xml'
+tree = ET.parse(settings)
+for item in tree.getroot().iter('item'):
+    action = item.find('onclick')
+    if action is not None and action.text in {'RunAddon(service.libreelec.settings)', 'RunScript(script.hisielec.settings)'}:
+        item.find('label').text = '$ADDON[script.hisielec.settings 32000]'
+        action.text = 'RunScript(script.hisielec.settings)'
+        item.find('icon').text = 'icons/settings/libreelec.png'
+        item.find('visible').text = 'System.AddonIsEnabled(script.hisielec.settings)'
+ET.indent(tree, space='  ')
+tree.write(settings, encoding='utf-8', xml_declaration=True)

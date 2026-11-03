@@ -1,0 +1,312 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_GB\n"
+
+msgctxt "#32000"
+msgid "HisiELEC"
+msgstr "HisiELEC"
+
+msgctxt "#32001"
+msgid "Network"
+msgstr "Network"
+
+msgctxt "#32002"
+msgid "Connections"
+msgstr "Connections"
+
+msgctxt "#32003"
+msgid "Close"
+msgstr "Close"
+
+msgctxt "#32004"
+msgid "Refresh"
+msgstr "Refresh"
+
+msgctxt "#32005"
+msgid "Select a category, then press OK."
+msgstr "Select a category, then press OK."
+
+msgctxt "#32006"
+msgid "Network status"
+msgstr "Network status"
+
+msgctxt "#32007"
+msgid "Wi-Fi network"
+msgstr "Wi-Fi network"
+
+msgctxt "#32008"
+msgid "Not connected"
+msgstr "Not connected"
+
+msgctxt "#32009"
+msgid "Wireless IPv4"
+msgstr "Wireless IPv4"
+
+msgctxt "#32010"
+msgid "No address"
+msgstr "No address"
+
+msgctxt "#32011"
+msgid "Ethernet"
+msgstr "Ethernet"
+
+msgctxt "#32012"
+msgid "Connect automatically at startup"
+msgstr "Connect automatically at startup"
+
+msgctxt "#32013"
+msgid "On"
+msgstr "On"
+
+msgctxt "#32014"
+msgid "Off"
+msgstr "Off"
+
+msgctxt "#32015"
+msgid "Saved network"
+msgstr "Saved network"
+
+msgctxt "#32016"
+msgid "None"
+msgstr "None"
+
+msgctxt "#32017"
+msgid "Connected"
+msgstr "Connected"
+
+msgctxt "#32018"
+msgid "Saved"
+msgstr "Saved"
+
+msgctxt "#32019"
+msgid "Available"
+msgstr "Available"
+
+msgctxt "#32020"
+msgid "Secured"
+msgstr "Secured"
+
+msgctxt "#32021"
+msgid "Open"
+msgstr "Open"
+
+msgctxt "#32022"
+msgid "Connect"
+msgstr "Connect"
+
+msgctxt "#32023"
+msgid "Disconnect"
+msgstr "Disconnect"
+
+msgctxt "#32024"
+msgid "Enter password again"
+msgstr "Enter password again"
+
+msgctxt "#32025"
+msgid "Forget this network"
+msgstr "Forget this network"
+
+msgctxt "#32026"
+msgid "Back"
+msgstr "Back"
+
+msgctxt "#32027"
+msgid "Enter Wi-Fi password"
+msgstr "Enter Wi-Fi password"
+
+msgctxt "#32028"
+msgid "This network has no encryption. Connect anyway?"
+msgstr "This network has no encryption. Connect anyway?"
+
+msgctxt "#32029"
+msgid "This authentication method is not supported yet."
+msgstr "This authentication method is not supported yet."
+
+msgctxt "#32030"
+msgid "Forget this network and disable its automatic connection?"
+msgstr "Forget this network and disable its automatic connection?"
+
+msgctxt "#32031"
+msgid "Please wait…"
+msgstr "Please wait…"
+
+msgctxt "#32032"
+msgid "No networks found. Press Refresh to scan again."
+msgstr "No networks found. Press Refresh to scan again."
+
+msgctxt "#32033"
+msgid "Scanning"
+msgstr "Scanning"
+
+msgctxt "#32034"
+msgid "Connecting"
+msgstr "Connecting"
+
+msgctxt "#32035"
+msgid "Authenticating"
+msgstr "Authenticating"
+
+msgctxt "#32036"
+msgid "Disabled"
+msgstr "Disabled"
+
+msgctxt "#32037"
+msgid "Idle"
+msgstr "Idle"
+
+msgctxt "#32038"
+msgid "Processing"
+msgstr "Processing"
+
+msgctxt "#32039"
+msgid "Connected to {}\nIPv4: {}"
+msgstr "Connected to {}\nIPv4: {}"
+
+msgctxt "#32040"
+msgid "SSID: {}\nStatus: {}\nWireless IPv4: {}\nEthernet: {}\nAutomatic connection: {}"
+msgstr "SSID: {}\nStatus: {}\nWireless IPv4: {}\nEthernet: {}\nAutomatic connection: {}"
+
+msgctxt "#32041"
+msgid "Connection and address setup timed out. The previous configuration was restored."
+msgstr "Connection and address setup timed out. The previous configuration was restored."
+
+msgctxt "#32042"
+msgid "No wireless adapter was found."
+msgstr "No wireless adapter was found."
+
+msgctxt "#32043"
+msgid "Another network operation is running."
+msgstr "Another network operation is running."
+
+msgctxt "#32044"
+msgid "The network name is invalid."
+msgstr "The network name is invalid."
+
+msgctxt "#32045"
+msgid "Use an 8–63 byte password, or a 64 digit hexadecimal key."
+msgstr "Use an 8–63 byte password, or a 64 digit hexadecimal key."
+
+msgctxt "#32046"
+msgid "No network has been saved yet."
+msgstr "No network has been saved yet."
+
+msgctxt "#32047"
+msgid "The saved network could not be reached."
+msgstr "The saved network could not be reached."
+
+msgctxt "#32048"
+msgid "This is not the saved network."
+msgstr "This is not the saved network."
+
+msgctxt "#32049"
+msgid "Another network manager is already active."
+msgstr "Another network manager is already active."
+
+msgctxt "#32050"
+msgid "The HisiELEC network service is unavailable."
+msgstr "The HisiELEC network service is unavailable."
+
+msgctxt "#32051"
+msgid "Could not contact the network service."
+msgstr "Could not contact the network service."
+
+msgctxt "#32052"
+msgid "The network operation failed. Check the system service."
+msgstr "The network operation failed. Check the system service."
+
+msgctxt "#32053"
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgctxt "#32054"
+msgid "Network details and automatic connection"
+msgstr "Network details and automatic connection"
+
+msgctxt "#32055"
+msgid "Select a network to connect, disconnect or forget it."
+msgstr "Select a network to connect, disconnect or forget it."
+
+msgctxt "#32056"
+msgid "Signal"
+msgstr "Signal"
+
+msgctxt "#32057"
+msgid "Enable"
+msgstr "Enable"
+
+msgctxt "#32058"
+msgid "Disable"
+msgstr "Disable"
+
+msgctxt "#32059"
+msgid "IPv4 configuration"
+msgstr "IPv4 configuration"
+
+msgctxt "#32060"
+msgid "Method"
+msgstr "Method"
+
+msgctxt "#32061"
+msgid "Automatic (DHCP)"
+msgstr "Automatic (DHCP)"
+
+msgctxt "#32062"
+msgid "Manual (static)"
+msgstr "Manual (static)"
+
+msgctxt "#32063"
+msgid "IP address"
+msgstr "IP address"
+
+msgctxt "#32064"
+msgid "Subnet mask"
+msgstr "Subnet mask"
+
+msgctxt "#32065"
+msgid "Gateway"
+msgstr "Gateway"
+
+msgctxt "#32066"
+msgid "DNS servers"
+msgstr "DNS servers"
+
+msgctxt "#32067"
+msgid "Apply"
+msgstr "Apply"
+
+msgctxt "#32068"
+msgid "Cancel"
+msgstr "Cancel"
+
+msgctxt "#32069"
+msgid "Separate DNS addresses with commas. Empty uses DHCP DNS."
+msgstr "Separate DNS addresses with commas. Empty uses DHCP DNS."
+
+msgctxt "#32070"
+msgid "Apply this configuration? Wi-Fi will reconnect."
+msgstr "Apply this configuration? Wi-Fi will reconnect."
+
+msgctxt "#32071"
+msgid "Invalid IPv4 address, subnet mask, gateway or DNS."
+msgstr "Invalid IPv4 address, subnet mask, gateway or DNS."
+
+msgctxt "#32072"
+msgid "Configuration applied"
+msgstr "Configuration applied"
+
+msgctxt "#32073"
+msgid "Automatic"
+msgstr "Automatic"
+
+msgctxt "#32074"
+msgid "Configure the saved network first."
+msgstr "Configure the saved network first."
+
+msgctxt "#32075"
+msgid "The network service needs an upgrade."
+msgstr "The network service needs an upgrade."
+
+msgctxt "#32076"
+msgid "DNS is managed by another system service."
+msgstr "DNS is managed by another system service."

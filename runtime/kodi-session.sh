@@ -73,6 +73,7 @@ for defaults in "$base"/default-userdata/*.xml; do
         cp "$defaults" "$kodi_data/userdata/$name"
     fi
 done
+"$base/bin/python3.11" "$base/configure-temperature.py" "$kodi_data/userdata/advancedsettings.xml"
 printf 'HisiELEC trial: %s\n' "$state"
 printf '%s\n' "$$" > "$state/launcher.pid"
 dmesg > "$state/kernel-before.log"
