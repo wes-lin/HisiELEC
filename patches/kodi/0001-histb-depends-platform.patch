@@ -1,0 +1,70 @@
+diff --git a/tools/depends/configure.ac b/tools/depends/configure.ac
+index a65d87e..4eb8cc7 100644
+--- a/tools/depends/configure.ac
++++ b/tools/depends/configure.ac
+@@ -507,6 +507,9 @@ case $host in
+ esac
+ 
+ case $use_platform in
++  histb)
++    target_platform="histb"
++    ;;
+   ios|tvos|macos)
+     ;;
+   webos)
+diff --git a/tools/depends/native/Makefile b/tools/depends/native/Makefile
+index bd20cce..543c54d 100644
+--- a/tools/depends/native/Makefile
++++ b/tools/depends/native/Makefile
+@@ -54,6 +54,10 @@ ifeq ($(OS),android)
+   NATIVE += rustup cargo-c
+ endif
+ 
++ifeq ($(TARGET_PLATFORM),histb)
++  NATIVE := $(filter-out wayland-scanner waylandpp-scanner Mako MarkupSafe,$(NATIVE))
++endif
++
+ .PHONY: $(NATIVE) native download $(DOWNLOAD_TARGETS)
+ 
+ all: native
+diff --git a/tools/depends/native/cmake/Makefile b/tools/depends/native/cmake/Makefile
+index 8b94250..f511aba 100644
+--- a/tools/depends/native/cmake/Makefile
++++ b/tools/depends/native/cmake/Makefile
+@@ -1,3 +1,15 @@
++# Optional private prebuilt host CMake; never use target libraries here.
++ifneq ($(HISIELEC_HOST_CMAKE),)
++include ../../Makefile.include
++all:
++	@test -x "$(HISIELEC_HOST_CMAKE)"
++	@"$(HISIELEC_HOST_CMAKE)" --version
++	mkdir -p "$(NATIVEPREFIX)/bin"
++	ln -sfn "$(HISIELEC_HOST_CMAKE)" "$(NATIVEPREFIX)/bin/cmake"
++	ln -sfn "$(dir $(HISIELEC_HOST_CMAKE))ctest" "$(NATIVEPREFIX)/bin/ctest"
++clean:
++	@true
++else
+ include ../../Makefile.include
+ PLATFORM=$(NATIVEPLATFORM)
+ DEPS = ../../Makefile.include Makefile ../../download-files.include
+@@ -44,3 +56,5 @@ clean:
+ distclean::
+ 	rm -rf $(PLATFORM) .installed-$(PLATFORM)
+ 
++
++endif
+diff --git a/tools/depends/target/Makefile b/tools/depends/target/Makefile
+index 8c9ba97..2841980 100644
+--- a/tools/depends/target/Makefile
++++ b/tools/depends/target/Makefile
+@@ -134,6 +134,10 @@ ifeq ($(OS),linux)
+     DEPENDS += hwdata libdisplay-info
+   endif
+ endif
++# HiSTB uses the vendor fbdev EGL/GLES implementation, not Mesa/GBM.
++ifeq ($(TARGET_PLATFORM),histb)
++  EXCLUDED_DEPENDS += mesa libdrm pipewire mariadb samba samba-gplv3 libshairplay libbluray gtest
++endif
+ DEPENDS := $(filter-out $(EXCLUDED_DEPENDS),$(DEPENDS))
+ 
+ .PHONY: $(DEPENDS) download $(DOWNLOAD_TARGETS)

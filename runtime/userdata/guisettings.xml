@@ -1,0 +1,12 @@
+<settings version="2">
+  <resolutions />
+  <setting id="services.esenabled">true</setting>
+  <setting id="services.esallinterfaces">false</setting>
+  <setting id="services.webserver">false</setting>
+  <setting id="services.zeroconf">false</setting>
+  <setting id="audiooutput.passthrough">false</setting>
+  <setting id="videoplayer.adjustrefreshrate">2</setting>
+  <setting id="audiooutput.audiodevice">ALSA:sysdefault:CARD=HISIAIAO</setting>
+  <setting id="general.addonupdates">2</setting>
+  <audio><mute>false</mute><fvolumelevel>0.25</fvolumelevel></audio>
+</settings>

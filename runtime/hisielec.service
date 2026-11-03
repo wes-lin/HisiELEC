@@ -1,0 +1,23 @@
+[Unit]
+Description=HisiELEC Kodi with native HiSTB video
+Requires=hisilicon-modules.service
+After=hisilicon-modules.service systemd-udev-settle.service sound.target
+StartLimitIntervalSec=120
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=root
+Environment=HISIELEC_DATA_ROOT=/var/lib/hisielec
+Environment=HISIELEC_LOG_ROOT=/var/log/hisielec
+StateDirectory=hisielec
+LogsDirectory=hisielec
+WorkingDirectory=/opt/hisielec
+ExecStart=/opt/hisielec/start-kodi.sh
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+KillMode=mixed
+
+[Install]
+WantedBy=multi-user.target

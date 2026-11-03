@@ -1,0 +1,340 @@
+# Debian 12 基线接入（2026-11-03）
+
+用户已将测试板更换为 `~/histb/debian-for-hi3798` 生成的 Debian 12。
+HisiELEC 后续开发以此系统为基础，保留原生海思 Kodi 后端；Buildroot 封装继续后置。
+
+当前结果：`6.12.0-hisielec` 已写入并启动，Kodi 已设置开机启动，重启后自动进入主页。
+H.264 和 1080p HEVC Main10 均确认使用原生后端，用户确认 Main10 画面流畅、声音基本同步。
+三轮服务启停、设置持久化及 evdev/libinput 导航测试通过。尚不是独立发行镜像或长稳验收版本。
+
+## 初装 Debian 的观测（接入前）
+
+- Debian 12 bookworm / AArch64；系统内核 `6.12.0-histb`。
+- `hisilicon-modules.service` 已加载 15 个显示、视频和音频模块，ALSA 可见 HISI-AIAO。
+- `/dev/fb0` 存在；原镜像没有 Mali 设备树节点、devfreq、evdev，不能直接运行 Kodi GPU 界面。
+- 设备树媒体池为 128 MiB，CMA 总计 144 MiB。此前 Debian 9 的 256 MiB 测试不适用于本基线。
+- TF 由 Debian 自动挂载在 `/mnt/media/<UUID>/`，沿用其挂载管理，不再接管 `/mnt/tf612`。
+- 旧 Kodi 21.3 包已在新系统完成动态依赖解析；随包 Python 3.11.7 能执行。
+  此项不代表 EGL、硬解或 HDMI 实机通过。
+
+## 构建与安装
+
+```sh
+bash scripts/build-bookworm-kernel.sh
+python3 scripts/package-bookworm-kernel.py
+```
+
+输出在 `~/histb/build/hisielec/bookworm/`。构建脚本复制现有 media-probe 构建树到独立目录，
+使用同一 GCC 12.2 重建内核、15 个媒体模块、GPU 时钟/稳压器/Mali 模块。
+内核使用独立版本 `6.12.0-hisielec`，启用 devfreq、evdev、uinput 和 RC/NEC 模块；
+设备树继承现有 USB/网络配置，增加已验证 GPU 节点，媒体池使用 192 MiB。
+红外硬件节点和遥控键值映射仍待接入，启用 RC core 不等于红外已可用。
+
+构建和打包脚本不访问设备，不写启动分区，也不替换 Debian 镜像产物。
+候选内核必须配套其媒体模块；仅更改 vermagic 或使用旧 GPU 模块不可接受。
+
+在板端安装用户态（需先安装 `libasound2-data xkb-data libx11-data fonts-dejavu-core fonts-wqy-microhei systemd-timesyncd`）：
+
+```sh
+bash scripts/install-bookworm.sh /path/to/prototype.tar.gz /path/to/gpu/modules
+```
+
+安装到 `/opt/hisielec`，服务为 `hisielec.service`，安装脚本不启用或启动服务；本轮通过测试后已在测试板明确启用。
+更新完成后删除旧用户态副本；按用户要求不维护旧版本兼容分支。
+用户配置位于 `/var/lib/hisielec`，每轮日志位于 `/var/log/hisielec/trial.*`，
+字体缓存位于 `/var/cache/hisielec`。原型包不替换系统 libc、udev 或 systemd。
+
+配套内核启动后先执行 `systemctl start hisielec`，检查 GPU、主页和日志。
+通过启停及播放回归后再决定是否 `systemctl enable hisielec`。
+不要在尚未验证的内核下自动循环启动 Kodi。
+
+## 未完成
+
+遥控器实体按键及红外接收、PGS/更复杂字幕、SMB/NFS 网络共享、整片播放与长稳验收。
+原先的跳转旧帧释放告警已通过用户态通道重建修正，见下方回归记录；仍需整片和长期验收。
+HDR 调色和“抓特务”专项按用户要求暂停。
+日志目录：`~/histb/build/hisielec/logs/20261103/`。
+当前启动分区已另行备份为 `bookworm/kernel-bookworm-backup.bin`，与旧 Debian 9 的备份分开保存。
+
+## 本轮产物与检查
+
+- Debian 工程提交：`f3315eab73ac199f770a3e11a3ced6c76eb0fbe2`，工作树干净。
+- 内核基础提交：`11d53ca7aed9b7b2a302a721e26e4d9bdd6d000d`；本地 6 个修改/新增文件已随候选包保存，并记录 SHA256。这是开发构建。
+- 候选 FIP：`bookworm/kernel-candidate/hi_kernel.bin`，14753320 字节，SHA256 `2d730d807720bd21bf7a5be503f43b7eb44002438f6f2258de5ec6e022f6f981`。
+- 内核和 18 个厂商/GPU模块版本均为 `6.12.0-hisielec`。15 个媒体模块的强未定义符号已对照内核及模块导出检查；GPU modpost 检查通过。
+- uImage 头/数据 CRC、附加 FDT、FIP 分区容量、板端候选文件 SHA256 全部检查通过。
+- 原启动分区完整 32 MiB 备份 SHA256：`b24fe30a1ea09adbd7f999a8a18aeec7ca524d37d588d0763a68f3baf09aee1a`；本机和板端一致。
+- 用户已明确授权写入与重启，14753320 字节精确回读哈希通过；当前运行 `6.12.0-hisielec`，媒体池 192 MiB，CMA 总计 208 MiB。
+- Debian 字体、ALSA/XKB 数据已安装。服务配置通过 `systemd-analyze verify`；初始 Kodi 界面为 1280×720，HDMI 输出为 1080p60。
+
+- 当前用户态包为 `bookworm/hisielec-kodi21.3-bookworm.tar.gz`，以同目录 `SHA256SUMS` 为准。72 个 ELF 按 Debian 12/glibc 2.36 上限检查通过。
+- 已安装到 `/opt/hisielec`，服务 enabled。配置与日志独立保存；默认媒体源为 `/mnt/media/`。
+- 按用户要求删除旧原型压缩包、旧 `board-modules` 以及板端旧用户态副本，移除媒体模块的旧文件回退分支。历史测试日志和当前 Debian 12 内核恢复备份保留。
+
+### 1080p 界面（2026-11-03 开发验证）
+
+启动器默认在 Mali 初始化前设置 1920×1080、32 位、双缓冲（虚拟尺寸 1920×2160）；
+读取 Kodi 已保存的 720p 设置时使用 1280×720 双缓冲。
+HIFB 会在首次打开时恢复默认模式，因此启动器持续持有 fb0 文件描述符，直到退出清理。
+停止服务仍恢复保存的控制台模式。界面分辨率改由 Kodi 菜单保存，不再通过 `HISIELEC_GUI_MODE` 覆盖。
+
+板端 Kodi 日志已确认 `GUI format 1920x1080`、60 Hz，图形缓冲区为 16200 KiB；
+Main10 原片播放期间 WIN 队列持续增加，ALSA 为 RUNNING。电视观感尚未由用户确认。
+Kodi 设置菜单已提供 720p/1080p，确认后通过应用重启生效，详见下节；
+GUI 尺寸不支持进程内热切换；HDMI 刷新率可以在保持 GUI 尺寸的情况下切换，见下节。
+
+## HDMI 自动刷新率与整片监测（2026-11-03）
+
+原生显示后端读取电视 EDID 的 CEA VIC，向 Kodi 提供可用刷新率。
+默认启用“开始/停止时调整显示刷新率”；自动匹配保留当前 GUI 尺寸，
+避免触发 Mali 不支持的进程内画布尺寸变化。SYS/DISP 使用共享引用计数，
+播放结束释放解码器不会提前关闭显示管理器。
+
+实测 24fps Main10 自动切至 1080p24，25fps H.264 自动切至 1080p50，
+两次均有原生 WIN 队列推进和 ALSA RUNNING，停止后恢复 1080p60。
+电视未声明 1080p25，因此选择 50Hz。证据：
+`logs/20261103/refresh-auto-smoke.log`。
+探针验证 23.976/24/29.97/30/50/59.94/60 模式设置和恢复；
+23.976 的驱动像素时钟报告为 74157kHz，存在精度差异，
+尚未验证物理输出的精确分数频率，不能据此宣称该项时钟精度通过。
+
+`scripts/board-film-soak.py` 从头播放指定本地影片，每 30 秒记录时间、
+WIN 队列、ALSA 状态、HDMI 模式、Kodi RSS、可用内存及 CMA；
+自然片尾检查播放时长、刷新率恢复和新增内核错误。
+2026-11-03 14:59（北京时间）已启动 Tiger 原片的实时整片监测，
+片长 5581.386 秒（约 93 分钟），完成前不计入长稳通过项。
+板端独立服务为 `hisielec-film-soak.service`，结果及采样位于
+`/var/log/hisielec/film-soak/20261103-main10/`。
+SSH 断开不会终止此服务；重启会中断测试，`running` 状态本身不代表成功。
+实体遥控、SMB/NFS 及 HDR 暂缓。
+
+后续稳定性回归由 `scripts/board-stability-suite.py` 排队执行，
+仅在整片结果为 `pass` 后开始；失败或取消时保留证据并停止后续测试。
+本轮包含三轮 H.264/Main10 切换及刷新率恢复、三次 H.264 自然片尾、
+各两轮六次跳转、Main10 暂停恢复、三轮服务启停和一次空闲 Kodi
+SIGKILL 后的服务自动恢复。日志与阶段结果位于
+`/var/log/hisielec/stability-suite/20261103/`，服务为
+`hisielec-stability-suite.service`。队列启动不代表测试已经通过；
+机器检测音频运行和播放进度，不能替代整片口型同步的现场确认。
+服务启停与异常退出恢复也不替代物理断电冷启动验证。
+
+### 本轮完成结果
+
+2026-11-03 16:32:35（北京时间）Tiger 整片监测通过：实际运行
+5584.49 秒，影片时长 5581.386 秒，自然片尾退出、恢复 1080p60，
+新增内核释放/崩溃错误为零。机器采样确认播放推进和音频运行，
+整片主观口型同步仍须现场观察。
+
+16:38:26 后续稳定性回归通过，共 13 个阶段：三轮切片/刷新率切换，
+三次 H.264 自然片尾，Main10/H.264 各两轮六次跳转，
+Main10 暂停恢复/跳转，三轮服务启停，以及一次空闲 Kodi 异常退出自动恢复。
+新增内核错误审计通过；物理断电冷启动未测。
+证据已归档到 `logs/20261103/film-soak/` 和 `logs/20261103/stability-suite/`。
+
+## Wi-Fi 接入排查与上板验证（2026-11-03）
+
+原 `6.12.0-hisielec` 已内置 `rtl8xxxu`，但没有无线 PHY/网口，
+USB 枚举也没有此前使用的 RTL8188FTV `0bda:f179`。
+对照 4.4 发现其另有 `0xf98a0000` xHCI、SPI69 中断和
+`0xf9960000` 第三路 INNO USB2 PHY；当前 6.12 未启用 xHCI，设备树也缺少该控制器。
+后续上板已确认网卡连接在缺失的 xHCI 端口。
+
+已新增 `xhci-hi3798mv200.c`，依据旧 `clk-hiusb3.c` 初始化第三路
+PHY 和 xHCI，复用内核通用 xHCI 驱动。所有共享 CRG 操作使用掩码，
+保留 EHCI/OHCI 的 PHY0/PHY1；先只启用 high-speed，不改变 SATA/COMBPHY 复用。
+单独候选设备树为 `hi3798mv200-media-wifi.dts`，原媒体/GPU默认设备树不启用它。
+源码检查、内核、配套模块及 DTB 编译通过，上板结果如下。
+
+构建隔离候选（不自动写板）：
+
+```sh
+mkdir -p ../build/hisielec/wifi-probe
+HISIELEC_WORK="$PWD/../build/hisielec/wifi-probe" HISIELEC_KERNEL_WIFI=1 \
+  bash scripts/build-bookworm-kernel.sh
+HISIELEC_WORK="$PWD/../build/hisielec/wifi-probe" \
+  python3 scripts/package-bookworm-kernel.py
+```
+
+候选版本为 `6.12.0-hisielec-wifi`，须配套重建媒体和 GPU 模块，不能混用原模块。
+完整候选包已生成于 `build/hisielec/wifi-probe/bookworm/kernel-candidate/`，
+包含内核、DTB、媒体/GPU/内核自带模块、固件、源码差异及校验清单；
+163 个模块的 ELF vermagic 与候选版本一致，完整 SHA256 清单验证通过。
+FIP 为 14753556 字节，SHA256
+`5e7ad11f8a3150b6927022a0a20f2b614c1a0d0bcd64638b9017a1fb9658d5d3`。
+已在原基线整片与稳定性回归结束后切换候选，保留有线管理连接。
+
+板端已安装 `iw`、`wireless-regdb` 和 Debian 的 `firmware-realtek`。
+Bookworm 固件包没有 `rtl8188fufw.bin`，因此另从 linux-firmware 固定提交
+`02665d2016e1360cd2135998f36cfa303b5be6e1` 提取该文件并安装，
+SHA256 为 `e6189d6d7032b83f0ed4284629c43db66262449a866f33fd329e611239f62e1f`。
+来源及许可证保存在板端 `/usr/local/share/doc/hisielec-wifi/`；
+本地文件在 `build/hisielec/wifi-probe/firmware/`。当前网络仍使用 eth0。
+
+## 播放、输入与启动证据
+
+- H.264 从本地 TF 读取，原生 codec 为 1920×820，ALSA RUNNING；自然结束后可切换 Main10。重启后再次打开 H.264，WIN 成功入队 258 帧，停止清理状态 0。
+- Main10 为 1920×1036 / 10-bit：连续 5 秒 WIN 入队增加 120，用户确认“画面流畅，声音基本同步”。控制回归 sent=2918、received=2895、presented=2887，关闭状态 0。
+- 暂停 3 秒播放时间保持不变；恢复与 seek 后 WIN 为 Run 且队列继续增加。初始版本 seek 曾有释放/音频告警，后续修正结果见下节。
+- 6 个 USB 输入节点可见，Kodi libinput 已识别 Telink BLE Remote 和 AI Smart control。
+  通过 evdev 写入下/上键，主页 Movies → TV shows → Movies；此项不替代遥控器实体按键验收。
+- 三轮 systemctl 启停成功、音量 60 和指定 HISI-AIAO 声卡持久化。修复服务未声明 User 导致缺少 HOME 的退出问题，以及正常 TERM 停止被误记为失败的问题。
+- 指定 `ALSA:sysdefault:CARD=HISIAIAO`，避免每次打开声卡先尝试不存在的 `Default`。
+- 安装 systemd-timesyncd，NTP 同步成功且时间戳落盘；再次重启后日期正确、Kodi 自动进入 Home，系统失败服务数为 0。
+- 完整验证日志：`board-regression.log`、`input-smoke.log`、`service-cycles.log`、`autostart-after-reboot.log`；GUI 截图为 `artifacts/bookworm-home.png`。
+
+## 统一部署与文本字幕
+
+源码及已构建输出齐备后，用 `python3 scripts/package-bookworm-bundle.py` 重新生成基础包。
+它先整理用户态和执行 ABI 审计，再生成应用、配套内核/模块和完整包，使用临时文件替换，
+避免打包中断损坏上次可用包。每个包附 SHA256 清单。
+
+在 Debian 12 板端解压完整包后运行：
+
+```sh
+bash HisiELEC/scripts/deploy-bookworm.sh --check
+bash HisiELEC/scripts/deploy-bookworm.sh --install-deps --enable
+```
+
+统一入口校验文件、Debian 依赖、内核版本及 eMMC kernel 分区内容；匹配后停止 Kodi、
+安装应用、保留 `/var/lib/hisielec`、恢复服务并等待 RPC 就绪。
+内核版本不匹配时仅预装候选模块，退出码 3；不会自动写入启动分区或重启。
+首次系统的时钟应先由 NTP 校正，再使用 APT。
+
+基础 SRT 已做图形平面截图验证：外置 `qt-subtitle-test.srt` 的中文正常显示；
+暂停 3 秒媒体时间保持 47.641 秒，字幕区域像素不变；跳转后媒体时间约 59 秒，
+显示对应 55–60 秒的第 12 段。证据：`logs/20261103/subtitles.log`、
+`artifacts/kodi-subtitles.png` 和 `artifacts/subtitle-seek.png`。
+这些截图不包含独立视频平面，不能单独作为电视端视频与字幕合成观感验收。
+
+统一部署已在当前设备实际执行通过：整包校验、应用替换、RPC 恢复成功，
+音量 60、HISI-AIAO 声卡及用户配置保持。日志：`unified-deploy.log`。
+Estuary 的主要文本字体改用 Debian 文泉驿微米黑，解决中文文件名方框；
+保留时钟和等宽字体。界面验证截图：`artifacts/media-cjk.png`。
+
+同步 WIN 复位试验未通过：禁用窗口后复位会造成送显停止，且仍有旧帧归还告警。
+该失败实现已回退；
+`seek-synchronous-reset.log` 只记录失败试验，不能作为通过证据。
+
+SDK 的 6.12 工具已整理到 `scripts/kernel612/{build,tests,runtime}/`，
+HisiELEC 的 FIP 对齐调用已更新到 `scripts/kernel612/build/align-fip.py`。
+
+## 跳转通道生命周期修正（2026-11-03）
+
+原先直接 ResetChan 会使显示窗口的延后释放跨过解码器复位边界。
+当前用户态在跳转时先归还未送显帧，关闭/解绑/销毁窗口，再停止并销毁旧 VDEC/VPSS 通道，
+然后重新创建通道。旧导出帧的元数据保留到 Kodi 归还，但不能再送入新一代通道。
+未修改内核或启动分区。
+
+Kodi 后端补齐跳转前置帧的 DROP 处理，记录时间边界并立即归还前置帧。
+输入包数与输出帧数的差值只用于调度估算，等待输出超过 20 ms 后允许补充输入，避免永久断粮。
+VPSS 同一源帧编号、不同插值 PTS 的重复输出只计一次，保持 Kodi 片源帧率调度。
+此实现尚未验收独立的双倍场率去隔行模式。
+
+- Main10：15、75、30、120、5、150 秒六次前后跳转全部恢复帧推进，ALSA 保持 RUNNING。
+  日志 `seek-final-main10.log`。
+- H.264：2、10、4、12、1、8 秒六次跳转通过；日志 `seek-unique-frame-h264.log`。
+- 两组测试均未新增 VDEC 旧帧释放、BUG/Oops/Call trace 告警。此结论不等于所有日志无 warning；
+  跳转期间仍可能记录 Kodi `OutputPicture - timeout waiting for buffer`。
+- H.264 关键帧较疏，部分跳转需要等待后续可解码帧；尚未实现任意时刻逐帧精确定位。
+- `seek-port-reset.log`、`seek-bounded-poll.log`、`seek-session-reset-h264.log`、
+  `seek-port-rate-h264.log` 为失败试验，不能作为通过证据。
+
+连续播放/暂停恢复/seek60/停止复测通过，日志 `controls-final-main10.log`。
+H.264 短片自然播放结束耗时 21.8 秒，观察到 487 帧原生送显和 ALSA RUNNING，
+随后播放器回到空闲；日志 `eos-final-h264.log`。此项验证尾帧排空，不替代整片长稳验收。
+
+最终三轮服务启停通过：每轮恢复 1920×1080 双缓冲，音量 52 与 HISI-AIAO 声卡设置保持，
+停止状态为成功；日志 `service-final-1080.log`。测试脚本读取当前音量作为基准，
+不强制更改用户音量。密集开发重启会消耗 systemd 启动限额，测试开始前清空该服务计数，
+生产服务的失败限速配置保持不变。
+
+## 菜单分辨率、网络与 ASS 验证
+
+Kodi：Settings → System → Display → Resolution，提供 1280×720 和 1920×1080。
+更改后显示明确的“重启 Kodi、停止当前播放”确认，15 秒未确认不更改、不重启。
+海思 Mali 在进程内缓存 framebuffer 参数；跟踪确认 `egl_platform_backend_swap` 在
+PAN 失败后写回旧参数，重建 EGL surface 不能稳定热切换，因此当前不使用该方案。
+
+确认后 Kodi 以退出码 65 结束，启动器恢复控制台并启动新会话；服务主进程和内核不重启。
+新会话在 EGL 初始化前读取已保存的界面尺寸。意外退出仍交给 systemd 原有失败限速处理，
+不会在启动器内无条件重试。菜单输入的无效分辨率编号会被拒绝。
+`gui-menu-final.log` 验证四次往返、实际 framebuffer 尺寸、应用 PID 更换、服务 PID 不变；
+`service-gui-wrapper.log` 验证三轮正常服务启停、1080p 和音量 52 保持。
+
+视频坐标与界面尺寸分开：通过 DISP API 查询虚拟屏幕尺寸，把 Kodi 目标矩形换算到
+海思 WIN 坐标。当前虚拟屏幕 1280×720、物理 HDMI 1920×1080；
+1920×820 测试片在 1080p GUI 下的 WIN 输出为 `(0,86,1280,547)`，保持完整宽度与黑边比例。
+日志 `http-native-geometry.log`。
+
+基础 HTTP 验证通过：主机单文件只读服务支持字节范围请求，通过 SSH loopback 转发到板端；
+Kodi 使用 curl/FFmpeg 读取 MKV，H.264 原生硬解、ALSA RUNNING，21.8 秒自然结束，
+观察到 469 帧送显。日志 `http-native-eos.log`、`http-range-server.log`。
+该项不代表 SMB/NFS、公网、HTTPS 或网络吞吐压力测试。测试服务器与转发已关闭。
+最初 Python SimpleHTTPServer 不支持 Range 导致 MKV 读尾失败，此失败不计为通过。
+
+ASS：`tests/media/ass-smoke.ass` 覆盖中文、颜色、描边、定位、分层和移动事件。
+libass 0.17.1 加载四个事件，fontconfig 选择文泉驿微米黑；4.238 秒暂停截图确认白色底部
+中文字和黄色定位文字显示。日志 `ass-overlay.log`，截图 `artifacts/ass-overlay.png`。
+截图不包含独立视频平面，不能替代电视端合成观感确认。
+
+移动 ASS 验证：9.274 秒与 11.651 秒暂停截图中，文字边界左侧由 316 移到 616，
+符合移动事件；截图 `artifacts/ass-motion-{1,2}.png`，日志 `ass-motion.log`。
+
+PGS 基础位图验证通过：`make-pgs-smoke.py` 生成原创 SUP 图案，复用已固定 FFmpeg 源码
+构建的主机工具把它封装进测试 MKV。默认 PGS 轨在 4.297 秒显示白字与黄色边框，
+9.618 秒已清除，且轨道仍启用；底部图形平面亮像素由 5904 降至 0。
+截图 `artifacts/pgs-default-{1,2}.png`，日志 `pgs-default-overlay.log`。
+测试片重封装存在源 H.264 DTS 补正告警，仅作为字幕图像样本，不作为音画质量验收素材。
+最初测试在 1 秒重新选择同一轨道，重建字幕解码器后错过已发送的事件，截图为空；
+该失败见 `pgs-overlay.log`，不记为通过。PGS 切轨/跳转、真实蓝光复杂组合仍待验证。
+
+最终 Main10 用户态回归通过：连续播放、暂停恢复、seek60 后继续推进及停止，
+日志 `gui-main10-regression.log`。界面切换选择需要重启应用，当前播放会停止。
+
+
+### Wi-Fi 实机连接结果
+
+`6.12.0-hisielec-wifi` 正常启动；xHCI 第三路 USB2 枚举到 RTL8188FU，
+`rtl8xxxu` 加载固件 revision 4.0，产生 `wlx38839a920642`。
+四次扫描均成功，后三轮包含接口 down/up；扫描数量分别为 5、8、10、10。
+用户指定 ZTE-1003 后完成 WPA2-PSK/CCMP 认证，DHCP 获取 `192.168.5.16/24`，
+网关及 DNS 为 `192.168.5.1`。凭据只保存在板端 root 可读配置，未写入项目或日志。
+
+绑定 Wi-Fi 设备的网关 ping 10/10 成功，平均约 5.37ms；
+绑定设备及无线源地址的 DNS 查询成功，证书验证的 HTTPS 请求返回 200。
+两轮主动断开/重连成功，每轮随后网关 ping 3/3 成功。
+有线 `192.168.5.28` 和优先默认路由保持，Wi-Fi 路由 metric 为 600；
+测试 DHCP hook 保留原 DNS 配置，避免覆盖有线设置。
+
+新内核下 H264/Main10 短播放、ALSA 和 24/50Hz 自动切换及停止恢复60Hz通过。
+新内核未重做93分钟整片；此前整片通过结果属于 `6.12.0-hisielec`。
+无线吞吐长稳、重启自动连接及物理冷启动尚未验收。
+板端日志为 `/var/log/hisielec/wifi-20261103/`，主机归档为
+`logs/20261103/wifi/`。
+
+本次写入前的完整 p6 备份：
+`build/hisielec/wifi-probe/kernel-before-wifi.bin`，SHA256
+`00a4d61316140b245a4142b2ef90d014174db70a99d30aa15feb38fc947c0375`。
+板端备份及原 GPU 模块位于 `/root/hisielec-deploy/wifi-kernel-20261103/`。
+回退须恢复该启动分区及其中的 `gpu-before`，原内核模块目录仍保留。
+
+Wi-Fi 与短视频共存测试中，网关 ping 20/20 成功，平均约 4.01ms。
+当前监管域为 world00；开机较早的 regulatory.db 请求发生在 rootfs 可用前，
+后续需将监管数据库纳入启动环境或配置合适的加载时序。
+
+
+### SDK / Debian 默认构建接入
+
+SDK 的 `make -f Makefile.6.12` 默认构建同一 GPU/Wi-Fi 驱动实现，
+版本采用 `6.12.0-histb`，输出位于 SDK 的
+`out/hi3798mv200_6.12/platform/bookworm/kernel-candidate/`。
+Debian 工程默认取完整平台包，安装媒体、GPU、xHCI 等模块及固定固件，
+基础配置包含 iw/wpasupplicant/无线监管数据库和 Realtek 固件包。
+HisiELEC 的内核构建、GPU 构建和打包脚本委托给 SDK 的共同实现，
+保留 HisiELEC 自己的版本与输出前缀，不再复制两份实现。
+
+主机测试通过 Debian 配置/密码的7项测试、签名验证的软件包解析、
+默认平台模块目录的 depmod 和 GPU/xHCI modprobe 依赖解析。
+旧基础镜像缺少 iw 时明确拒绝发布；当前没有免密 sudo，未生成新的完整基础镜像。
+重复打包发现 fip_create 原地更新旧 FIP 的问题，共同打包器改为临时目录
+生成、全部校验后发布，失败保留原成品。

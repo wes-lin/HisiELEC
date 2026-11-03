@@ -1,0 +1,39 @@
+diff --git a/xbmc/platform/linux/PlatformLinux.cpp b/xbmc/platform/linux/PlatformLinux.cpp
+index e01f821..513d15d 100644
+--- a/xbmc/platform/linux/PlatformLinux.cpp
++++ b/xbmc/platform/linux/PlatformLinux.cpp
+@@ -51,6 +51,10 @@
+ #endif
+ // clang-format on
+ 
++#if defined(HAVE_HISTB)
++#include "windowing/histb/WinSystemHiSTB.h"
++#endif
++
+ #include <cstdlib>
+ 
+ #ifndef TARGET_WEBOS
+@@ -91,6 +95,10 @@ bool CPlatformLinux::InitStageOne()
+ #endif
+ #endif
+ 
++#if defined(HAVE_HISTB)
++  KODI::WINDOWING::HISTB::CWinSystemHiSTB::Register();
++#endif
++
+   RegisterPowerManagement();
+ 
+   std::string_view sink = CServiceBroker::GetAppParams()->GetAudioBackend();
+diff --git a/xbmc/platform/linux/input/CMakeLists.txt b/xbmc/platform/linux/input/CMakeLists.txt
+index 0859158..b63a261 100644
+--- a/xbmc/platform/linux/input/CMakeLists.txt
++++ b/xbmc/platform/linux/input/CMakeLists.txt
+@@ -6,7 +6,7 @@ if(TARGET LIRCCLIENT::LIRCCLIENT)
+   list(APPEND HEADERS LIRC.h)
+ endif()
+ 
+-if("gbm" IN_LIST CORE_PLATFORM_NAME_LC)
++if("gbm" IN_LIST CORE_PLATFORM_NAME_LC OR "histb" IN_LIST CORE_PLATFORM_NAME_LC)
+   if(LIBINPUT_FOUND)
+     list(APPEND SOURCES LibInputHandler.cpp
+                         LibInputKeyboard.cpp

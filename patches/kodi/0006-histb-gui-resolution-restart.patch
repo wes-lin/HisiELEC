@@ -1,0 +1,52 @@
+diff --git a/xbmc/settings/DisplaySettings.cpp b/xbmc/settings/DisplaySettings.cpp
+index 031ca0b..1f6037f 100644
+--- a/xbmc/settings/DisplaySettings.cpp
++++ b/xbmc/settings/DisplaySettings.cpp
+@@ -15,6 +15,7 @@
+ #include "guilib/LocalizeStrings.h"
+ #include "guilib/StereoscopicsManager.h"
+ #include "messaging/helpers/DialogHelper.h"
++#include "messaging/ApplicationMessenger.h"
+ #include "rendering/RenderSystem.h"
+ #include "settings/AdvancedSettings.h"
+ #include "settings/Settings.h"
+@@ -258,7 +259,12 @@ bool CDisplaySettings::OnSettingChanging(const std::shared_ptr<const CSetting>&
+   {
+     RESOLUTION newRes = RES_DESKTOP;
+     if (settingId == CSettings::SETTING_VIDEOSCREEN_RESOLUTION)
++    {
+       newRes = (RESOLUTION)std::static_pointer_cast<const CSettingInt>(setting)->GetValue();
++      if (CServiceBroker::GetWinSystem()->GetName() == "histb" &&
++          (newRes < RES_DESKTOP || static_cast<size_t>(newRes) >= ResolutionInfoSize()))
++        return false;
++    }
+     else if (settingId == CSettings::SETTING_VIDEOSCREEN_SCREEN)
+     {
+       int screen = std::static_pointer_cast<const CSettingInt>(setting)->GetValue();
+@@ -281,6 +287,26 @@ bool CDisplaySettings::OnSettingChanging(const std::shared_ptr<const CSetting>&
+     RESOLUTION oldRes = GetCurrentResolution();
+     RESOLUTION newRes = GetResolutionFromString(std::static_pointer_cast<const CSettingString>(setting)->GetValue());
+ 
++    // HiSTB's vendor Mali fbdev library caches the framebuffer mode for its
++    // process lifetime. Apply GUI-size changes on a clean application restart.
++    if (CServiceBroker::GetWinSystem()->GetName() == "histb" &&
++        oldRes >= RES_DESKTOP && newRes >= RES_DESKTOP)
++    {
++      const auto& oldMode = GetResolutionInfo(oldRes);
++      const auto& newMode = GetResolutionInfo(newRes);
++      if (oldMode.iWidth != newMode.iWidth || oldMode.iHeight != newMode.iHeight)
++      {
++        if (HELPERS::ShowYesNoDialogText(
++                CVariant{"Apply GUI resolution?"},
++                CVariant{"Kodi will restart to apply this resolution. Current playback will stop."},
++                CVariant{""}, CVariant{""}, 15000) != DialogResponse::CHOICE_YES)
++          return false;
++        SetCurrentResolution(newRes, false);
++        CServiceBroker::GetAppMessenger()->PostMsg(TMSG_RESTARTAPP);
++        return true;
++      }
++    }
++
+     SetCurrentResolution(newRes, false);
+     CServiceBroker::GetWinSystem()->GetGfxContext().SetVideoResolution(newRes, false);
+ 

@@ -1,0 +1,17 @@
+diff --git a/cmake/modules/FindEGL.cmake b/cmake/modules/FindEGL.cmake
+index 1a0ce39..4d2a791 100644
+--- a/cmake/modules/FindEGL.cmake
++++ b/cmake/modules/FindEGL.cmake
+@@ -37,7 +37,11 @@ if(NOT TARGET EGL::EGL)
+     check_include_files("EGL/egl.h;EGL/eglext.h;EGL/eglext_angle.h" HAVE_EGLEXTANGLE)
+     unset(CMAKE_REQUIRED_INCLUDES)
+ 
+-    add_library(EGL::EGL UNKNOWN IMPORTED)
++    add_library(EGL::EGL SHARED IMPORTED)
++    if("histb" IN_LIST CORE_PLATFORM_NAME_LC)
++      # Vendor Mali has no SONAME; link by -lEGL rather than an absolute build path.
++      set_property(TARGET EGL::EGL PROPERTY IMPORTED_NO_SONAME TRUE)
++    endif()
+     set_target_properties(EGL::EGL PROPERTIES
+                                    IMPORTED_LOCATION "${EGL_LIBRARY}"
+                                    INTERFACE_INCLUDE_DIRECTORIES "${EGL_INCLUDE_DIR}"

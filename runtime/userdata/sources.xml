@@ -1,0 +1,3 @@
+<sources>
+  <video><default pathversion="1"></default><source><name>TF / USB media</name><path pathversion="1">/mnt/media/</path><allowsharing>false</allowsharing></source></video>
+</sources>

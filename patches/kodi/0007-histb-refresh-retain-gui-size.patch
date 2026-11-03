@@ -1,0 +1,22 @@
+diff --git a/xbmc/windowing/Resolution.cpp b/xbmc/windowing/Resolution.cpp
+index 951ec08..abd111b 100644
+--- a/xbmc/windowing/Resolution.cpp
++++ b/xbmc/windowing/Resolution.cpp
+@@ -124,6 +124,17 @@ void CResolutionUtils::FindResolutionFromWhitelist(float fps, int width, int hei
+     }
+   }
+ 
++  // HiSTB can change HDMI timing live, but changing GUI canvas size requires
++  // an application restart. Automatic playback matching must retain that size.
++  if (CServiceBroker::GetWinSystem()->GetName() == "histb")
++  {
++    indexList.erase(std::remove_if(indexList.begin(), indexList.end(), [&](const CVariant& mode) {
++      const auto index = CDisplaySettings::GetInstance().GetResFromString(mode.asString());
++      const auto& info = CServiceBroker::GetWinSystem()->GetGfxContext().GetResInfo(index);
++      return info.iWidth != curr.iWidth || info.iHeight != curr.iHeight;
++    }), indexList.end());
++  }
++
+   CLog::Log(LOGDEBUG, "[WHITELIST] Searching for an exact resolution with an exact refresh rate");
+ 
+   unsigned int penalty = std::numeric_limits<unsigned int>::max();

@@ -1,0 +1,2 @@
+xbmc/windowing/histb windowing/histb
+xbmc/cores/VideoPlayer/HiSTB cores/VideoPlayer/HiSTB

@@ -1,0 +1,12 @@
+diff --git a/xbmc/platform/linux/CMakeLists.txt b/xbmc/platform/linux/CMakeLists.txt
+index 6c5bcea..7660eb2 100644
+--- a/xbmc/platform/linux/CMakeLists.txt
++++ b/xbmc/platform/linux/CMakeLists.txt
+@@ -39,3 +39,7 @@ if(ADDONS_CONFIGURE_AT_STARTUP)
+ endif()
+ 
+ core_add_library(linuxsupport)
++
++if("histb" IN_LIST CORE_PLATFORM_NAME_LC)
++  set_property(SOURCE PlatformLinux.cpp APPEND PROPERTY COMPILE_DEFINITIONS HAVE_HISTB=1)
++endif()

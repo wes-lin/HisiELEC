@@ -1,0 +1,43 @@
+{
+  "format_version": 1,
+  "stage": "debian12-native-prototype",
+  "kodi": {
+    "url": "https://github.com/xbmc/xbmc.git",
+    "tag": "21.3-Omega",
+    "commit": "a3a448d26b8d560a65655dab2cd122994dc4e146",
+    "status": "Debian 12 native 720p/1080p GUI selectable in Kodi menu with confirmed application restart; H264/Main10 native decode and seeks validated; HTTP over SSH loopback, ASS font/color/position/motion and synthetic default PGS display/clearing validated; HDR deferred; EDID-based automatic HDMI refresh validated at 24 and 50 Hz with restore to 60 Hz; 93-minute Main10 full-film soak and 13-stage stability suite passed on 6.12.0-hisielec"
+  },
+  "buildroot": {
+    "status": "deferred"
+  },
+  "compatible_toolchain": {
+    "name": "Arm GNU-A 8.3-2019.03",
+    "target": "aarch64-linux-gnu",
+    "url": "https://developer.arm.com/-/media/Files/downloads/gnu-a/8.3-2019.03/binrel/gcc-arm-8.3-2019.03-x86_64-aarch64-linux-gnu.tar.xz",
+    "sha256": "8ce3e7688a47d8cd2d8e8323f147104ae1c8139520eca50ccf8a7fa933002731",
+    "official_content_md5": "x+KuT9ambfZC1Z6EU3dbTA==",
+    "status": "Existing AArch64 toolchain/dependencies reused and validated on Debian 12; Debian 9 and pure SDK rootfs compatibility are not maintained",
+    "sysroot": "HiSilicon SDK glibc 2.22 via explicit include/link wrapper; Linux 6.12 UAPI"
+  },
+  "ffmpeg": {
+    "version": "6.0.1",
+    "status": "built from pinned Kodi depends recipe with upstream recipe SHA512 verification"
+  },
+  "kernel_runtime": {
+    "release": "6.12.0-hisielec",
+    "mmz_mib": 192,
+    "fip_sha256": "2d730d807720bd21bf7a5be503f43b7eb44002438f6f2258de5ec6e022f6f981",
+    "status": "Boot and autostart validated on Debian 12; H264 and 1080p Main10 hardware playback validated; userland pipeline recreation fixes repeated-seek old-frame release failures without kernel changes",
+    "rootfs_commit": "f3315eab73ac199f770a3e11a3ced6c76eb0fbe2",
+    "source_commit": "15dc41242",
+    "wifi_validation": "6.12.0-hisielec-wifi: RTL8188FU enumeration, scans, WPA2/DHCP, interface-bound DNS/HTTPS, two reconnects and short native video coexistence passed; SDK default 6.12.0-histb built but not flashed"
+  },
+  "deployment_target": {
+    "distribution": "Debian 12 bookworm",
+    "rootfs_project": "../debian-for-hi3798",
+    "observed_kernel_release": "6.12.0-hisielec",
+    "candidate_kernel_release": "6.12.0-hisielec",
+    "status": "Debian 12 prototype installed; autostart and persistent settings validated; 1080p Main10 smooth/synchronized per user",
+    "date": "2026-11-03"
+  }
+}

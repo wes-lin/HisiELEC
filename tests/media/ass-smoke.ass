@@ -1,0 +1,17 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 720
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,WenQuanYi Micro Hei,38,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,30,30,65,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.00,0:00:08.00,Default,,0,0,0,,HisiELEC ASS 中文字幕
+Dialogue: 1,0:00:02.00,0:00:07.00,Default,,0,0,0,,{\an8\pos(640,80)\c&H00FFFF&}字体、描边与定位
+Dialogue: 1,0:00:08.00,0:00:14.00,Default,,0,0,0,,{\an7\move(100,180,600,180)}移动字幕测试
+Dialogue: 0,0:00:14.00,0:00:19.00,Default,,0,0,0,,{\b1}粗体字幕{\b0}与普通文字
