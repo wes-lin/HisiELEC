@@ -6,7 +6,8 @@ candidate=$(realpath "$1")
 cd "$candidate"
 sha256sum -c SHA256SUMS
 release=$(cat kernel-release.txt)
-[[ $release = 6.12.0-hisielec ]] || exit 1
+# Release suffix is the build date (6.12.0-YYYYMMDD); validated dynamically.
+[[ $release =~ ^6\.12\.0-[0-9]{8}$ ]] || exit 1
 [[ $(uname -r) != "$release" ]] || { echo 'Refusing to replace modules for the running kernel' >&2; exit 1; }
 destination="/usr/lib/modules/$release"
 [[ ! -e "$destination" ]] || { echo "Already staged: $destination" >&2; exit 1; }
