@@ -310,3 +310,279 @@ msgstr "The network service needs an upgrade."
 msgctxt "#32076"
 msgid "DNS is managed by another system service."
 msgstr "DNS is managed by another system service."
+
+msgctxt "#32100"
+msgid "System"
+msgstr "System"
+
+msgctxt "#32101"
+msgid "Network"
+msgstr "Network"
+
+msgctxt "#32102"
+msgid "Connections"
+msgstr "Connections"
+
+msgctxt "#32103"
+msgid "Services"
+msgstr "Services"
+
+msgctxt "#32104"
+msgid "About"
+msgstr "About"
+
+msgctxt "#32105"
+msgid "System information"
+msgstr "System information"
+
+msgctxt "#32106"
+msgid "System Name"
+msgstr "System Name"
+
+msgctxt "#32107"
+msgid "Timezone"
+msgstr "Timezone"
+
+msgctxt "#32108"
+msgid "Automatic time (NTP)"
+msgstr "Automatic time (NTP)"
+
+msgctxt "#32109"
+msgid "Reboot"
+msgstr "Reboot"
+
+msgctxt "#32110"
+msgid "Power off"
+msgstr "Power off"
+
+msgctxt "#32111"
+msgid "SSH server"
+msgstr "SSH server"
+
+msgctxt "#32112"
+msgid "Device model"
+msgstr "Device model"
+
+msgctxt "#32113"
+msgid "Kernel"
+msgstr "Kernel"
+
+msgctxt "#32114"
+msgid "Operating system"
+msgstr "Operating system"
+
+msgctxt "#32115"
+msgid "Uptime"
+msgstr "Uptime"
+
+msgctxt "#32116"
+msgid "Memory"
+msgstr "Memory"
+
+msgctxt "#32117"
+msgid "System storage"
+msgstr "System storage"
+
+msgctxt "#32118"
+msgid "Media storage"
+msgstr "Media storage"
+
+msgctxt "#32119"
+msgid "CPU temperature"
+msgstr "CPU temperature"
+
+msgctxt "#32120"
+msgid "Network addresses"
+msgstr "Network addresses"
+
+msgctxt "#32121"
+msgid "Create diagnostics bundle"
+msgstr "Create diagnostics bundle"
+
+msgctxt "#32122"
+msgid "Setting saved"
+msgstr "Setting saved"
+
+msgctxt "#32123"
+msgid "Reboot now?"
+msgstr "Reboot now?"
+
+msgctxt "#32124"
+msgid "Power off now?"
+msgstr "Power off now?"
+
+msgctxt "#32126"
+msgid "Diagnostics saved to:\n{}"
+msgstr "Diagnostics saved to:\n{}"
+
+msgctxt "#32127"
+msgid "Reconnect"
+msgstr "Reconnect"
+
+msgctxt "#32130"
+msgid "NTP servers"
+msgstr "NTP servers"
+
+msgctxt "#32131"
+msgid "Network information"
+msgstr "Network information"
+
+msgctxt "#32132"
+msgid "Select time zone"
+msgstr "Select time zone"
+
+msgctxt "#32133"
+msgid "Persistent system log"
+msgstr "Persistent system log"
+
+msgctxt "#32134"
+msgid "The system is rebooting."
+msgstr "The system is rebooting."
+
+msgctxt "#32135"
+msgid "The system is shutting down."
+msgstr "The system is shutting down."
+
+msgctxt "#32136"
+msgid "SSH setting saved"
+msgstr "SSH setting saved"
+
+msgctxt "#32137"
+msgid "Disabling SSH will close remote access. Continue?"
+msgstr "Disabling SSH will close remote access. Continue?"
+
+msgctxt "#32138"
+msgid "The operation failed."
+msgstr "The operation failed."
+
+msgctxt "#32139"
+msgid "NTP servers updated"
+msgstr "NTP servers updated"
+
+msgctxt "#32140"
+msgid "Unknown"
+msgstr "Unknown"
+
+msgctxt "#32141"
+msgid "Unavailable"
+msgstr "Unavailable"
+
+msgctxt "#32142"
+msgid "MAC address"
+msgstr "MAC address"
+
+msgctxt "#32143"
+msgid "Processor"
+msgstr "Processor"
+
+msgctxt "#32150"
+msgid "Select an item and press OK."
+msgstr "Select an item and press OK."
+
+msgctxt "#32151"
+msgid "Change the device name used on the network."
+msgstr "Change the device name used on the network."
+
+msgctxt "#32152"
+msgid "Select the time zone used by the system clock."
+msgstr "Select the time zone used by the system clock."
+
+msgctxt "#32153"
+msgid "Keep the clock synchronized with network time servers."
+msgstr "Keep the clock synchronized with network time servers."
+
+msgctxt "#32154"
+msgid "Restart the device."
+msgstr "Restart the device."
+
+msgctxt "#32155"
+msgid "Shut down the device."
+msgstr "Shut down the device."
+
+msgctxt "#32156"
+msgid "Enable or disable the SSH remote shell."
+msgstr "Enable or disable the SSH remote shell."
+
+msgctxt "#32157"
+msgid "Read-only system information."
+msgstr "Read-only system information."
+
+msgctxt "#32158"
+msgid "State"
+msgstr "State"
+
+msgctxt "#32159"
+msgid "Select a network to connect, disconnect or forget it."
+msgstr "Select a network to connect, disconnect or forget it."
+
+msgctxt "#32160"
+msgid "Create a support archive with logs and system state."
+msgstr "Create a support archive with logs and system state."
+
+msgctxt "#32161"
+msgid "Allow system logs to survive reboots."
+msgstr "Allow system logs to survive reboots."
+
+msgctxt "#32162"
+msgid "Enter NTP servers separated by spaces. Leave empty to use the system default."
+msgstr "Enter NTP servers separated by spaces. Leave empty to use the system default."
+
+msgctxt "#32164"
+msgid "Address"
+msgstr "Address"
+
+msgctxt "#32165"
+msgid "Method"
+msgstr "Method"
+
+msgctxt "#32166"
+msgid "Interface"
+msgstr "Interface"
+
+msgctxt "#32170"
+msgid "Power"
+msgstr "Power"
+
+msgctxt "#32171"
+msgid "Maintenance"
+msgstr "Maintenance"
+
+msgctxt "#32172"
+msgid "Configure the device name, time zone and time synchronization."
+msgstr "Configure the device name, time zone and time synchronization."
+
+msgctxt "#32173"
+msgid "Review the wireless network state and IPv4 configuration."
+msgstr "Review the wireless network state and IPv4 configuration."
+
+msgctxt "#32174"
+msgid "Enable remote access, persistent logs and diagnostics."
+msgstr "Enable remote access, persistent logs and diagnostics."
+
+msgctxt "#32175"
+msgid "OS Configuration"
+msgstr "OS Configuration"
+
+msgctxt "#32176"
+msgid "Distribution: "
+msgstr "Distribution: "
+
+msgctxt "#32177"
+msgid "Version: "
+msgstr "Version: "
+
+msgctxt "#32178"
+msgid "Architecture: "
+msgstr "Architecture: "
+
+msgctxt "#32179"
+msgid "LibreELEC is created by a global team of Linux and Kodi enthusiasts who contribute time and effort to manage the project, write code, and provide support. We have fun making it. We hope you have fun using it!"
+msgstr "LibreELEC is created by a global team of Linux and Kodi enthusiasts who contribute time and effort to manage the project, write code, and provide support. We have fun making it. We hope you have fun using it!"
+
+msgctxt "#32180"
+msgid "[B]Support[/B] is provided via our forum:[CR]https://forum.libreelec.tv[CR][CR][B]Documentation[/B] can be read in our wiki:[CR]https://libreelec.wiki[CR][CR][B]Code[/B] can be found on GitHub:[CR]https://github.com/LibreELEC[CR][CR][B]Donations[/B] towards project expenses are accepted via OpenCollective:[CR]https://opencollective.com/libreelec/donate"
+msgstr "[B]Support[/B] is provided via our forum:[CR]https://forum.libreelec.tv[CR][CR][B]Documentation[/B] can be read in our wiki:[CR]https://libreelec.wiki[CR][CR][B]Code[/B] can be found on GitHub:[CR]https://github.com/LibreELEC[CR][CR][B]Donations[/B] towards project expenses are accepted via OpenCollective:[CR]https://opencollective.com/libreelec/donate"
+
+msgctxt "#32181"
+msgid "Useful information like version and architecture details, support and documentation links, and how to donate and support the project."
+msgstr "Useful information like version and architecture details, support and documentation links, and how to donate and support the project."

@@ -7,6 +7,19 @@ set -euo pipefail
 . /etc/os-release
 [[ $ID = debian && $VERSION_ID = 12 ]] || { echo 'Expected Debian 12' >&2; exit 1; }
 [[ $(uname -m) = aarch64 ]] || exit 1
+# The shared Debian base keeps its chip-name hostname.  HisiELEC owns the
+# product identity, so override it here instead of rebuilding that base.
+hisielec_hostname=HisiELEC
+if [[ $(cat /etc/hostname 2>/dev/null) != "$hisielec_hostname" ]]; then
+    hostnamectl set-hostname "$hisielec_hostname"
+fi
+if ! grep -Eq "^127\.0\.1\.1[[:space:]]+$hisielec_hostname([[:space:]]|$)" /etc/hosts; then
+    if grep -Eq '^127\.0\.1\.1[[:space:]]' /etc/hosts; then
+        sed -i -E "s|^127\.0\.1\.1[[:space:]]+.*|127.0.1.1 $hisielec_hostname|" /etc/hosts
+    else
+        printf '127.0.1.1 %s\n' "$hisielec_hostname" >> /etc/hosts
+    fi
+fi
 archive=$(realpath "$1")
 modules=$(realpath "$2")
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)

@@ -6,7 +6,8 @@ import subprocess
 import sys
 
 app = Path(sys.argv[1] if len(sys.argv) > 1 else '/opt/hisielec')
-spec = importlib.util.spec_from_file_location('settings', app / 'network-settings.py')
+addon_lib = app / 'share/kodi/addons/script.hisielec.settings/resources/lib'
+spec = importlib.util.spec_from_file_location('settings', addon_lib / 'network-settings.py')
 settings = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(settings)
 iface = settings.interface()

@@ -48,8 +48,11 @@ for name in ['libstdc++.so.6', 'libgcc_s.so.1', 'libatomic.so.1']:
 shutil.copy2(work / 'native-video/libhisielec-video.so', base / 'lib')
 shutil.rmtree(base / 'modules', ignore_errors=True)
 shutil.copytree(work / 'bookworm/gpu/modules', base / 'modules')
-for name in ['start-kodi.sh', 'kodi-session.sh', 'gui-mode.py', 'kodi-rpc.py', 'kodi-control', 'prepare-platform.sh', 'check-platform.sh', 'hisielec.service', 'network-settings', 'network-settings.py', 'enable-settings.sh', 'network-service', 'network-service.py', 'network-address.py', 'network-dhcp-hook', 'kodi-temperature', 'configure-temperature.py']:
+for name in ['start-kodi.sh', 'kodi-session.sh', 'gui-mode.py', 'kodi-rpc.py', 'kodi-control', 'prepare-platform.sh', 'check-platform.sh', 'hisielec.service', 'hisielec-settings.service']:
     shutil.copy2(root / 'runtime' / name, base / name)
+addon_lib = root / 'addons/script.hisielec.settings/resources/lib'
+for name in ['network-service', 'network-service.py', 'network-address.py', 'network-dhcp-hook', 'enable-settings.sh', 'kodi-temperature', 'configure-temperature.py']:
+    shutil.copy2(addon_lib / name, base / name)
 shutil.copytree(root / 'runtime/userdata', base / 'default-userdata', dirs_exist_ok=True)
 fonts = base / 'etc/fonts'
 fonts.mkdir(parents=True, exist_ok=True)

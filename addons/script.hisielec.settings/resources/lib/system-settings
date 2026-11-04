@@ -1,0 +1,6 @@
+#!/bin/sh
+app=${HISI_APP:-/opt/hisielec}
+base=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+export LD_LIBRARY_PATH="$app/lib"
+export PYTHONHOME="$app"
+exec "$app/bin/python3.11" "$base/system-settings.py"

@@ -1,5 +1,0 @@
-#!/bin/sh
-base=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-export LD_LIBRARY_PATH="$base/lib"
-export PYTHONHOME="$base"
-exec "$base/bin/python3.11" "$base/network-settings.py"

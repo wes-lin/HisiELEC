@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Kodi settings window; the system adapter owns networking and credentials."""
+"""Kodi settings window; the system adapters own system state."""
+import importlib.util
 import json
 import ipaddress
+import os
 import subprocess
+import threading
 import xbmc
 import xbmcaddon
 import xbmcgui
@@ -10,7 +13,20 @@ import xbmcgui
 ADDON = xbmcaddon.Addon()
 T = ADDON.getLocalizedString
 DIALOG = xbmcgui.Dialog()
+# Run the adapters straight from the add-on so the runtime tree never keeps a
+# second, easily stale copy of the settings backends.
+LIB = os.path.join(ADDON.getAddonInfo('path'), 'resources', 'lib')
+ADAPTERS = {'network': os.path.join(LIB, 'network-settings'),
+            'system': os.path.join(LIB, 'system-settings')}
+# hisielec-settings.service keeps both adapters loaded and answers over a Unix
+# socket; spawning an interpreter per click is only the fallback path.
+spec = importlib.util.spec_from_file_location(
+    'settings_client', os.path.join(LIB, 'settings_client.py'))
+settings_client = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(settings_client)
+CLIENT = settings_client.Client()
 ERRORS = {
+    # Network adapter messages (kept for compatibility with installed boards).
     'Network service requires upgrade': 32075,
     'DNS file belongs to another network manager': 32076,
     'Invalid IPv4 configuration': 32071,
@@ -29,29 +45,59 @@ ERRORS = {
     'Wi-Fi 服务被屏蔽或不可用': 32050,
     '尚未安装 HisiELEC Wi-Fi 系统服务': 32050,
     '连接或获取地址超时，已恢复原热点配置': 32041,
+    # Stable codes returned by the system adapter.
+    'invalid-hostname': 32138,
+    'unsupported-timezone': 32138,
+    'missing-timezone-data': 32138,
+    'invalid-ntp': 32138,
+    'invalid-ntp-servers': 32138,
+    'invalid-ssh': 32138,
+    'invalid-journal': 32138,
+    'invalid-power': 32138,
+    'unsupported-action': 32138,
+    'permission-denied': 32138,
+    'system-operation-failed': 32138,
 }
+# Scanning is a fire-and-forget background trigger now, so it must not raise a
+# progress dialog; only genuinely long operations keep one.
+SLOW = {('network', 'connect'), ('network', 'reconnect'),
+        ('network', 'configure_ipv4'), ('system', 'diagnostics')}
 
 
-def call(action, **params):
-    progress = xbmcgui.DialogProgressBG()
-    progress.create(T(32000), T(32031))
+def adapter(kind, action, **params):
+    """One-shot adapter process, used only when the service is missing."""
+    reply = subprocess.run([ADAPTERS[kind]],
+                           input=json.dumps(dict(action=action, **params)),
+                           text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           timeout=240)
+    data = json.loads(reply.stdout)
+    if not data.get('ok'):
+        raise RuntimeError(data.get('error'))
+    return data['result']
+
+
+def call(kind, action, **params):
+    progress = None
+    if (kind, action) in SLOW:
+        progress = xbmcgui.DialogProgressBG()
+        progress.create(T(32000), T(32031))
     try:
-        reply = subprocess.run(['/opt/hisielec/network-settings'],
-                               input=json.dumps(dict(action=action, **params)),
-                               text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                               timeout=240)
-        data = json.loads(reply.stdout)
-        if not data.get('ok'):
-            raise RuntimeError(T(ERRORS.get(data.get('error'), 32052)))
-        return data['result']
+        try:
+            return CLIENT.call(kind, action, **params)
+        except settings_client.Unavailable:
+            # Keep working on boards that have not deployed the service yet.
+            return adapter(kind, action, **params)
+    except RuntimeError as error:
+        raise RuntimeError(T(ERRORS.get(str(error), 32138))) from None
     except (OSError, ValueError, subprocess.SubprocessError):
-        raise RuntimeError(T(32051)) from None
+        raise RuntimeError(T(32138)) from None
     finally:
-        progress.close()
+        if progress:
+            progress.close()
 
 
 def safe(text):
-    return text.replace('[', '［')
+    return str(text).replace('[', '［')
 
 
 def state_name(state):
@@ -61,126 +107,448 @@ def state_name(state):
               '4WAY_HANDSHAKE': 32035}.get(state, 32038))
 
 
-def details(state):
-    wired = '; '.join('{} {}'.format(x['interface'], ', '.join(x['addresses']))
-                      for x in state.get('wired', []))
-    return T(32040).format(safe(state['ssid']) or T(32008), state_name(state['state']),
-                          ', '.join(state['addresses']) or T(32010), wired or T(32010),
-                          T(32013 if state['autoconnect'] else 32014))
+def uptime_text(seconds):
+    days, rest = divmod(int(seconds), 86400)
+    hours, rest = divmod(rest, 3600)
+    minutes = rest // 60
+    return '{}d {}h {}m'.format(days, hours, minutes) if days else '{}h {}m'.format(hours, minutes)
 
 
-def connect(net):
+def credentials(net):
+    # LibreELEC only opens a keyboard for WPA networks and never asks for a
+    # confirmation on open ones.
     if not net['supported']:
         DIALOG.ok(T(32000), T(32029))
-        return
-    password = ''
-    if net['secure']:
-        keyboard = xbmc.Keyboard('', T(32027), True)
-        keyboard.doModal()
-        if not keyboard.isConfirmed():
-            return
-        password = keyboard.getText()
-        if not password:
-            return
-    elif not DIALOG.yesno(T(32000), T(32028)):
-        return
-    try:
-        state = call('connect', ssid=net['ssid'], password=password)
-    finally:
-        password = ''
-    DIALOG.ok(T(32000), T(32039).format(safe(state['ssid']), ', '.join(state['addresses'])))
+        return None
+    if not net['secure']:
+        return ''
+    keyboard = xbmc.Keyboard('', T(32027), True)
+    keyboard.doModal()
+    if not keyboard.isConfirmed():
+        return None
+    return keyboard.getText() or None
+
+
+def row(typ, label, value='', action='', info=''):
+    return dict(typ=typ, label=label, value=value, action=action, info=info)
 
 
 class Settings(xbmcgui.WindowXMLDialog):
     def onInit(self):
         self.section = 0
-        self.nets = []
-        self.getControl(20).setLabel(T(32000))
-        self.getControl(23).setLabel(T(32005))
-        self.getControl(2000).setLabel(T(32004))
-        self.getControl(2001).setLabel(T(32003))
+        self.shown_section = -1
+        self.shown_list_type = -1
+        self.nets = None
+        self.rows = []
+        self.net = {}
+        self.sys = {}
+        self.sys_error = ''
+        self.net_error = ''
+        # Set by the background connect thread; the next key press picks the
+        # fresh status up without ever blocking the window.
+        self.pending_refresh = False
+        self.categories = [(32100, 1100, 32172), (32101, 1100, 32173),
+                           (32102, 1200, 32159), (32103, 1100, 32174),
+                           (32104, 1900, 32157)]
         sidebar = self.getControl(1000)
         sidebar.reset()
-        sidebar.addItems([T(32001), T(32002)])
-        self.refresh()
+        for label, list_type, info in self.categories:
+            item = xbmcgui.ListItem(T(label))
+            item.setProperty('listTyp', str(list_type))
+            item.setProperty('InfoText', T(info))
+            sidebar.addItem(item)
+        # Match LibreELEC: the window opens with the selected menu entry's InfoText.
+        self.setProperty('InfoText', T(self.categories[0][2]))
+        self.refresh(force=True)
+        self.shown_section = self.section
+        self.shown_list_type = self.categories[self.section][1]
+        self.bind_menu_right()
         self.setFocusId(1000)
+        # The service pushes changes (DHCP address, watchdog reconnect) that no
+        # key press would otherwise discover; only a flag is set here.
+        CLIENT.start(self.service_event)
+        # LibreELEC reads ConnMan's background scan cache, so its connection
+        # list is complete the moment it opens. Warm our cache the same way.
+        threading.Thread(target=self.warm_scan, daemon=True).start()
 
-    def refresh(self):
+    def service_event(self, event):
+        # Runs on the client listener thread: never touch the window from here.
+        self.pending_refresh = True
+
+    def warm_scan(self):
         try:
-            self.state = call('status')
-            rows = self.getControl(1200)
-            rows.reset()
-            self.getControl(21).setLabel(T(32001 if self.section == 0 else 32002))
-            self.getControl(22).setLabel(T(32054 if self.section == 0 else 32055))
-            if self.section == 0:
-                wired = '; '.join('{} {}'.format(x['interface'], ', '.join(x['addresses']))
-                                  for x in self.state.get('wired', []))
-                entries = [(32007, safe(self.state['ssid']) or T(32008)),
-                           (32006, state_name(self.state['state'])),
-                           (32009, ', '.join(self.state['addresses']) or T(32010)),
-                           (32011, wired or T(32010)),
-                           (32012, T(32013 if self.state['autoconnect'] else 32014)),
-                           (32015, safe(self.state['saved_ssid']) or T(32016)),
-                           (32059, T(32061 if self.state['ipv4']['method'] == 'dhcp' else 32062))]
-                for label, value in entries:
-                    item = xbmcgui.ListItem(T(label), value)
-                    item.setProperty('icon', 'eth.png' if label == 32011 else 'wlan.png')
-                    rows.addItem(item)
-            else:
-                self.nets = call('scan')
-                self.nets.sort(key=lambda n: (n['ssid'] != self.state['ssid'],
-                                             n['ssid'] != self.state['saved_ssid'], -n['signal']))
-                for net in self.nets:
-                    flag = 32017 if net['ssid'] == self.state['ssid'] and self.state['state'] == 'COMPLETED' else 32018 if net['ssid'] == self.state['saved_ssid'] else 32019
-                    item = xbmcgui.ListItem(safe(net['ssid']), '{} · {}'.format(T(flag), T(32020 if net['secure'] else 32021)))
-                    item.setProperty('icon', 'wlan.png')
-                    item.setProperty('signal', '{} dBm'.format(int(net['signal'])))
-                    rows.addItem(item)
-                if not self.nets:
-                    rows.addItem(xbmcgui.ListItem(T(32032)))
+            call('network', 'scan_trigger')
+        except RuntimeError:
+            pass
+
+    def connect_network(self, net):
+        # A saved profile reconnects from its stored key, exactly like
+        # ConnMan's agent: only unknown networks open the keyboard.
+        if net['ssid'] == (self.net.get('saved_ssid') or ''):
+            threading.Thread(target=self.run_reconnect, daemon=True).start()
+            return
+        password = credentials(net)
+        if password is None:
+            return
+        # ConnMan associates in the background, so LibreELEC hands the request
+        # over and returns to the list at once. Do the same: the worker only
+        # talks to the adapter and reports through a notification.
+        threading.Thread(target=self.run_connect,
+                         args=(net['ssid'], password), daemon=True).start()
+
+    def run_connect(self, ssid, password):
+        try:
+            state = call('network', 'connect', ssid=ssid, password=password)
         except RuntimeError as error:
-            DIALOG.ok(T(32000), str(error))
+            DIALOG.notification(T(32000), str(error))
+        else:
+            DIALOG.notification(T(32000), T(32039).format(
+                safe(state['ssid']), ', '.join(state['addresses'])))
+        finally:
+            password = ''
+        self.pending_refresh = True
+
+    def run_reconnect(self):
+        try:
+            call('network', 'reconnect')
+        except RuntimeError as error:
+            DIALOG.notification(T(32000), str(error))
+        self.pending_refresh = True
+
+    def poll_pending(self):
+        # Only the network state can change out of band, so this stays a
+        # single cheap adapter call instead of a full refresh.
+        if not self.pending_refresh:
+            return
+        self.pending_refresh = False
+        try:
+            self.net = call('network', 'status')
+        except RuntimeError as error:
+            self.net_error = str(error)
+        self.nets = None
+        self.reload()
+
+    def fetch(self):
+        self.sys_error = ''
+        self.net_error = ''
+        try:
+            self.sys = call('system', 'status')
+        except RuntimeError as error:
+            self.sys = {}
+            self.sys_error = str(error)
+        try:
+            self.net = call('network', 'status')
+        except RuntimeError as error:
+            self.net = {}
+            self.net_error = str(error)
+
+    def refresh(self, fetch=True, force=False):
+        # Actions that already return a full state skip the extra adapter
+        # round-trip, so the list updates as fast as LibreELEC's property flip.
+        if fetch:
+            self.fetch()
+        if force:
+            self.nets = None
+        self.reload()
+
+    def reload(self):
+        list_type = self.categories[self.section][1]
+        if list_type == 1200:
+            self.load_connections()
+        elif list_type == 1900:
+            self.load_about()
+        else:
+            self.load_settings(preserve=self.section == self.shown_section)
+    def fade_lists(self, list_type, same):
+        # LibreELEC fades the old pane out only when the next menu reuses the
+        # same list control; otherwise the pane is simply hidden.
+        try:
+            if same:
+                self.getControl(list_type).setAnimations(
+                    [('conditional', 'effect=fade start=100 end=0 time=100 condition=True')])
+            for control_id in (1100, 1200, 1900):
+                self.getControl(control_id).setAnimations(
+                    [('conditional', 'effect=fade start=0 end=0 time=1 condition=True')])
+        except Exception:
+            pass
+
+    def fade_in(self, list_type):
+        try:
+            self.getControl(list_type).setAnimations(
+                [('conditional', 'effect=fade start=0 end=100 time=100 condition=true')])
+        except Exception:
+            pass
+
+    def bind_menu_right(self):
+        # Keep the right arrow bound to the list that is actually shown.
+        try:
+            self.getControl(1000).controlRight(
+                self.getControl(self.categories[self.section][1]))
+        except Exception:
+            pass
+
+    def switch_section(self):
+        list_type = self.categories[self.section][1]
+        self.fade_lists(list_type, list_type == self.shown_list_type)
+        self.reload()
+        self.fade_in(list_type)
+        self.bind_menu_right()
+        self.shown_section = self.section
+        self.shown_list_type = list_type
+
+    def add_row(self, target, value):
+        item = xbmcgui.ListItem(value['label'])
+        item.setProperty('Typ', value['typ'])
+        item.setProperty('value', str(value['value']))
+        item.setProperty('entry', value['action'])
+        item.setProperty('InfoText', value['info'] or T(32150))
+        target.addItem(item)
+        self.rows.append(value)
+
+    def load_settings(self, preserve=False):
+        rows = self.getControl(1100)
+        position = rows.getSelectedPosition() if preserve else 0
+        rows.reset()
+        self.rows = []
+        if self.section == 0:
+            values = [row('separator', T(32175))]
+            if self.sys:
+                values += [
+                    row('text', T(32106), self.sys['hostname'], 'hostname', T(32151)),
+                    row('text', T(32107), self.sys['timezone'], 'timezone', T(32152)),
+                    row('bool', T(32108), 'true' if self.sys['ntp'] else 'false', 'ntp', T(32153)),
+                    row('text', T(32130), self.sys['ntp_servers'] or T(32073),
+                        'ntp_servers', T(32162)),
+                ]
+            else:
+                values.append(row('text', T(32138), self.sys_error, '', T(32157)))
+        elif self.section == 1:
+            values = [row('separator', T(32101))]
+            if self.net:
+                net = self.net
+                wired = '; '.join('{} {}'.format(x['interface'], ', '.join(x['addresses']))
+                                  for x in net.get('wired', []))
+                ipv4 = T(32061 if net['ipv4']['method'] == 'dhcp' else 32062)
+                values += [
+                    row('text', T(32007), safe(net['ssid']) or T(32008), '', T(32131)),
+                    row('text', T(32006), state_name(net['state']), '', T(32131)),
+                    row('text', T(32009), ', '.join(net['addresses']) or T(32010), '', T(32131)),
+                    row('text', T(32011), wired or T(32010), '', T(32131)),
+                    row('text', T(32015), safe(net['saved_ssid']) or T(32016), '', T(32131)),
+                    row('bool', T(32012), 'true' if net['autoconnect'] else 'false',
+                        'autoconnect', T(32131)),
+                    row('text', T(32059), ipv4, 'ipv4', T(32131)),
+                    row('button', T(32127), '', 'reconnect', T(32127)),
+                ]
+            else:
+                values.append(row('text', T(32138), self.net_error, '', T(32131)))
+        elif self.section == 3:
+            values = [row('separator', T(32103))]
+            if self.sys:
+                ssh = self.sys['ssh']
+                values += [
+                    row('bool', T(32111), 'true' if ssh['enabled'] else 'false',
+                        'ssh', T(32156)),
+                    row('bool', T(32133), 'true' if self.sys['journal_persistent'] else 'false',
+                        'journal', T(32161)),
+                    row('separator', T(32171)),
+                    row('button', T(32121), '', 'diagnostics', T(32160)),
+                ]
+            else:
+                values.append(row('text', T(32138), self.sys_error, '', T(32157)))
+        else:
+            values = []
+        for value in values:
+            self.add_row(rows, value)
+        # LibreELEC keeps the cursor on the row the user just acted on, so the
+        # rebuilt list must not bounce back to the top.
+        if 0 <= position < len(self.rows):
+            rows.selectItem(position)
+        self.update_info(rows)
+
+    def load_about(self):
+        # LibreELEC's About page is static: only the three identity rows are
+        # data driven. Distribution/Version are the HisiELEC release values.
+        info = self.sys
+        self.setProperty('Distribution', 'HisiELEC')
+        self.setProperty('Version', '0.0.1')
+        self.setProperty('Arch', info.get('arch') or T(32140))
+        self.setProperty('InfoText', T(32181))
+
+    def load_connections(self):
+        rows = self.getControl(1200)
+        position = rows.getSelectedPosition()
+        rows.reset()
+        # Scanning blocks the UI, so keep the result until the user acts on it.
+        if self.nets is None:
+            self.nets = [] if not self.net else call('network', 'scan')
+            if self.nets:
+                self.nets.sort(key=lambda n: (n['ssid'] != self.net['ssid'],
+                                              n['ssid'] != self.net['saved_ssid'], -n['signal']))
+        for net in self.nets:
+            item = xbmcgui.ListItem(safe(net['ssid']))
+            item.setProperty('netType', 'wifi')
+            connected = net['ssid'] == self.net['ssid'] and self.net['state'] == 'COMPLETED'
+            if connected:
+                state, address = T(32017), ', '.join(self.net['addresses'])
+            elif net['ssid'] == self.net['saved_ssid']:
+                state, address = T(32018), ''
+            else:
+                state, address = T(32019), ''
+            item.setProperty('State', state)
+            item.setProperty('Interface', '')
+            item.setProperty('Address', address)
+            item.setProperty('Online', '1' if connected else '0')
+            item.setProperty('Method', T(32020 if net['secure'] else 32021))
+            item.setProperty('Strength', str(max(0, min(100, int((net['signal'] + 100) * 2)))))
+            item.setProperty('Security', '1' if net['secure'] else '0')
+            item.setProperty('Favorite',
+                             '1' if net['ssid'] == self.net['saved_ssid'] else '0')
+            rows.addItem(item)
+        if not self.nets:
+            rows.addItem(xbmcgui.ListItem(T(32032) if self.net else self.net_error))
+        elif 0 <= position < rows.size():
+            rows.selectItem(position)
+        self.setProperty('InfoText', T(32159))
+
+    def update_info(self, control):
+        pos = control.getSelectedPosition()
+        if 0 <= pos < len(self.rows):
+            self.setProperty('InfoText', self.rows[pos]['info'] or T(32150))
+
+    def skip_separator(self, control, step):
+        pos = control.getSelectedPosition()
+        while 0 <= pos + step < len(self.rows):
+            pos += step
+            if self.rows[pos]['typ'] != 'separator':
+                break
+        else:
+            return
+        control.selectItem(pos)
+
+    def onFocus(self, control):
+        # LibreELEC refreshes the bottom InfoText as soon as a list gets focus.
+        try:
+            self.poll_pending()
+            if control == 1000:
+                # LibreELEC switches the right pane from onFocus, so holding
+                # the menu key flips sections as fast as the selection moves.
+                section = self.getControl(1000).getSelectedPosition()
+                if section != self.section and 0 <= section < len(self.categories):
+                    self.section = section
+                    self.switch_section()
+                item = self.getControl(1000).getSelectedItem()
+                if item:
+                    self.setProperty('InfoText', item.getProperty('InfoText') or T(32150))
+            elif control == 1100:
+                self.update_info(self.getControl(1100))
+            elif control == 1200:
+                self.setProperty('InfoText', T(32159))
+        except Exception:
+            pass
 
     def onAction(self, action):
-        if action.getId() in (9, 10, 92):
+        action_id = action.getId()
+        if action_id in (9, 10, 92):
             self.close()
-        elif self.getFocusId() == 1000:
+            return
+        self.poll_pending()
+        focus = self.getFocusId()
+        if focus == 1000:
             section = self.getControl(1000).getSelectedPosition()
-            if section != self.section:
+            if section != self.section and 0 <= section < len(self.categories):
                 self.section = section
-                self.refresh()
+                self.switch_section()
+            item = self.getControl(1000).getSelectedItem()
+            self.setProperty('InfoText', item.getProperty('InfoText') or T(32150))
+        elif focus == 1100:
+            if action_id in (3, 4):
+                self.skip_separator(self.getControl(1100), -1 if action_id == 3 else 1)
+            self.update_info(self.getControl(1100))
+        elif focus == 1200:
+            self.setProperty('InfoText', T(32159))
 
     def onClick(self, control):
         try:
-            if control == 2001:
-                self.close()
-            elif control == 2000:
-                self.refresh()
-            elif control == 1000:
-                self.section = self.getControl(1000).getSelectedPosition()
-                self.refresh()
-                self.setFocusId(1200)
+            if control == 1000:
+                # LibreELEC keeps focus in the menu: the right pane already
+                # switched while the user was moving the selection.
+                section = self.getControl(1000).getSelectedPosition()
+                if section != self.section and 0 <= section < len(self.categories):
+                    self.section = section
+                    self.switch_section()
+            elif control == 1100:
+                pos = self.getControl(1100).getSelectedPosition()
+                if 0 <= pos < len(self.rows):
+                    self.activate(self.rows[pos])
+                    # LibreELEC returns to the list and keeps the cursor on the
+                    # row that was just used.
+                    self.setFocusId(1100)
+                    rows = self.getControl(1100)
+                    if 0 <= pos < len(self.rows):
+                        rows.selectItem(pos)
+                        self.update_info(rows)
             elif control == 1200:
                 pos = self.getControl(1200).getSelectedPosition()
-                if self.section == 0:
-                    if pos == 6:
-                        self.configure_ipv4()
-                        self.refresh()
-                    elif pos == 4:
-                        choice = DIALOG.select(T(32012), [T(32057), T(32058)],
-                                               preselect=0 if self.state['autoconnect'] else 1)
-                        if choice >= 0:
-                            call('autoconnect', enabled=choice == 0)
-                            self.refresh()
-                    else:
-                        DIALOG.ok(T(32006), details(self.state))
-                elif 0 <= pos < len(self.nets):
+                if 0 <= pos < len(self.nets):
                     self.connection(self.nets[pos])
         except RuntimeError as error:
             DIALOG.ok(T(32000), str(error))
 
+    def activate(self, entry):
+        action = entry['action']
+        if not action:
+            return
+        if action == 'hostname':
+            keyboard = xbmc.Keyboard(self.sys['hostname'], T(32106))
+            keyboard.doModal()
+            if keyboard.isConfirmed() and keyboard.getText().strip():
+                self.sys = call('system', 'set_hostname',
+                                hostname=keyboard.getText().strip())
+                # LibreELEC applies these silently and only flips the value.
+                self.refresh(fetch=False)
+        elif action == 'timezone':
+            zones = call('system', 'timezones')
+            current = self.sys['timezone']
+            choice = DIALOG.select(T(32132), zones,
+                                   preselect=zones.index(current) if current in zones else 0)
+            if choice >= 0:
+                self.sys = call('system', 'set_timezone', timezone=zones[choice])
+                self.refresh(fetch=False)
+        elif action == 'ntp':
+            self.sys = call('system', 'set_ntp', enabled=not self.sys['ntp'])
+            self.refresh(fetch=False)
+        elif action == 'ntp_servers':
+            keyboard = xbmc.Keyboard(self.sys['ntp_servers'], T(32130))
+            keyboard.doModal()
+            if keyboard.isConfirmed():
+                self.sys = call('system', 'set_ntp_servers',
+                                servers=keyboard.getText().strip())
+                self.refresh(fetch=False)
+        elif action == 'ssh':
+            self.sys = call('system', 'set_ssh',
+                            enabled=not self.sys['ssh']['enabled'])
+            self.refresh(fetch=False)
+        elif action == 'journal':
+            self.sys = call('system', 'set_journal_persistent',
+                            enabled=not self.sys['journal_persistent'])
+            self.refresh(fetch=False)
+        elif action == 'diagnostics':
+            result = call('system', 'diagnostics')
+            DIALOG.ok(T(32121), T(32126).format(result['path']))
+        elif action == 'autoconnect':
+            self.net = call('network', 'autoconnect',
+                            enabled=not self.net['autoconnect'])
+            self.refresh(fetch=False)
+        elif action == 'ipv4':
+            self.configure_ipv4()
+            self.nets = None
+            self.refresh()
+        elif action == 'reconnect':
+            threading.Thread(target=self.run_reconnect, daemon=True).start()
+
     def configure_ipv4(self):
-        state = call('status')
+        state = call('network', 'status')
         if not state['saved_ssid']:
             DIALOG.ok(T(32000), T(32074))
             return
@@ -194,21 +562,25 @@ class Settings(xbmcgui.WindowXMLDialog):
             if manual:
                 fields += [(32063, data['address']), (32064, mask), (32065, data['gateway'])]
             fields += [(32066, dns or T(32073)), (32067, ''), (32068, '')]
-            choice = DIALOG.select(T(32059), [T(label) + (': ' + safe(value) if value else '') for label, value in fields])
+            choice = DIALOG.select(T(32059), [T(label) + (': ' + safe(value) if value else '')
+                                              for label, value in fields])
             if choice < 0 or fields[choice][0] == 32068:
                 return
             field = fields[choice][0]
             if field == 32060:
-                selected = DIALOG.select(T(32060), [T(32061), T(32062)], preselect=1 if manual else 0)
+                selected = DIALOG.select(T(32060), [T(32061), T(32062)],
+                                         preselect=1 if manual else 0)
                 if selected >= 0:
                     data['method'] = 'static' if selected else 'dhcp'
             elif field == 32067:
                 try:
-                    data['dns'] = [str(ipaddress.IPv4Address(value.strip())) for value in dns.split(',') if value.strip()]
+                    data['dns'] = [str(ipaddress.IPv4Address(value.strip()))
+                                   for value in dns.split(',') if value.strip()]
                     if len(data['dns']) > 3:
                         raise ValueError()
                     if manual:
-                        network = ipaddress.IPv4Network(data['address'] + '/' + mask, strict=False)
+                        network = ipaddress.IPv4Network(data['address'] + '/' + mask,
+                                                        strict=False)
                         data['prefix'] = network.prefixlen
                         data['netmask'] = mask
                         if data['gateway']:
@@ -217,11 +589,12 @@ class Settings(xbmcgui.WindowXMLDialog):
                     DIALOG.ok(T(32000), T(32071))
                     continue
                 if DIALOG.yesno(T(32059), T(32070)):
-                    call('configure_ipv4', ssid=state['saved_ssid'], ipv4=data)
+                    call('network', 'configure_ipv4', ssid=state['saved_ssid'], ipv4=data)
                     DIALOG.ok(T(32000), T(32072))
                     return
             else:
-                value = dns if field == 32066 else mask if field == 32064 else data['address' if field == 32063 else 'gateway']
+                value = dns if field == 32066 else mask if field == 32064 else data[
+                    'address' if field == 32063 else 'gateway']
                 keyboard = xbmc.Keyboard(value, T(32069 if field == 32066 else field))
                 keyboard.doModal()
                 if keyboard.isConfirmed():
@@ -234,31 +607,38 @@ class Settings(xbmcgui.WindowXMLDialog):
                         data['address' if field == 32063 else 'gateway'] = value
 
     def connection(self, net):
-        state = call('status')
+        state = call('network', 'status')
         saved = net['ssid'] == state['saved_ssid']
         connected = net['ssid'] == state['ssid'] and state['state'] == 'COMPLETED'
-        options = [(32023, 'disconnect')] if connected else [(32022, 'reconnect' if saved else 'connect')]
+        # Same context menu LibreELEC builds for a network entry: connect or
+        # disconnect, IPv4 configuration and forget for saved profiles, then a
+        # refresh entry. No extra confirmations, no status dialog.
+        options = [(32023, 'disconnect')] if connected else [(32022, 'connect')]
         if saved:
-            options += [(32059, 'configure'), (32024, 'connect'), (32025, 'forget')]
-        options += [(32006, 'status')]
+            options += [(32059, 'configure'), (32025, 'forget')]
+        options.append((32004, 'refresh'))
         choice = DIALOG.select(safe(net['ssid']), [T(label) for label, _ in options])
         if choice < 0:
             return
         action = options[choice][1]
         if action == 'connect':
-            connect(net)
-        elif action == 'configure':
+            self.connect_network(net)
+            return
+        if action == 'configure':
             self.configure_ipv4()
-        elif action == 'status':
-            DIALOG.ok(T(32006), details(state))
         elif action == 'forget':
-            if DIALOG.yesno(T(32000), T(32030)):
-                call('forget', ssid=net['ssid'])
+            call('network', 'forget', ssid=net['ssid'])
+        elif action == 'refresh':
+            self.nets = None
+            self.refresh()
+            return
         else:
-            call(action)
+            call('network', action)
+        self.nets = None
         self.refresh()
 
 
 window = Settings('HisiELECSettings.xml', ADDON.getAddonInfo('path'), 'Default', '1080i')
 window.doModal()
 del window
+CLIENT.stop()

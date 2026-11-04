@@ -87,7 +87,11 @@ def decode_ssid(value):
 
 def scan(iface):
     run('ip', 'link', 'set', iface, 'up')
-    text = run('iw', 'dev', iface, 'scan', timeout=25)
+    # ConnMan keeps a background scan cache, so LibreELEC's connection list
+    # appears instantly. Do the same: trigger a scan without waiting and read
+    # the kernel's cached BSS list, which returns in milliseconds.
+    run('iw', 'dev', iface, 'scan', 'trigger', check=False)
+    text = run('iw', 'dev', iface, 'scan', 'dump', check=False)
     networks = []
     for block in re.split(r'(?m)^BSS ', text)[1:]:
         ssid = re.search(r'^\s*SSID: (.*)$', block, re.M)
@@ -211,6 +215,9 @@ def main(request):
         return status(iface)
     if action == 'scan':
         return scan(iface)
+    if action == 'scan_trigger':
+        run('iw', 'dev', iface, 'scan', 'trigger', check=False)
+        return True
     if action == 'connect':
         return connect(iface, request)
     if action == 'reconnect':

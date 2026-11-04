@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-spec = importlib.util.spec_from_file_location('address', Path(__file__).resolve().parents[1] / 'runtime/network-address.py')
+spec = importlib.util.spec_from_file_location('address', Path(__file__).resolve().parents[1] / 'addons/script.hisielec.settings/resources/lib/network-address.py')
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 

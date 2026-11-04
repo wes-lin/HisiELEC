@@ -1,7 +1,8 @@
 [Unit]
 Description=HisiELEC Kodi with native HiSTB video
 Requires=hisilicon-modules.service
-After=hisilicon-modules.service systemd-udev-settle.service sound.target
+After=hisilicon-modules.service systemd-udev-settle.service sound.target hisielec-settings.service
+Wants=hisielec-settings.service
 StartLimitIntervalSec=120
 StartLimitBurst=3
 

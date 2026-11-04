@@ -45,6 +45,8 @@ bash scripts/install-bookworm.sh /path/to/prototype.tar.gz /path/to/gpu/modules
 ```
 
 安装到 `/opt/hisielec`，服务为 `hisielec.service`，安装脚本不启用或启动服务；本轮通过测试后已在测试板明确启用。
+安装脚本会把根系统主机名覆盖为 `HisiELEC`（同步 `/etc/hosts` 的 `127.0.1.1`），
+共享的 `debian-for-hi3798` 基线仍保留芯片名 `hi3798mv200`，无需修改该工程或重建基础镜像。
 更新完成后删除旧用户态副本；按用户要求不维护旧版本兼容分支。
 用户配置位于 `/var/lib/hisielec`，每轮日志位于 `/var/log/hisielec/trial.*`，
 字体缓存位于 `/var/cache/hisielec`。原型包不替换系统 libc、udev 或 systemd。

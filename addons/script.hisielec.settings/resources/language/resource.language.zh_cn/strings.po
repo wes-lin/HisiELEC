@@ -310,3 +310,279 @@ msgstr "需要升级网络服务。"
 msgctxt "#32076"
 msgid "DNS is managed by another system service."
 msgstr "DNS 由其他系统服务管理。"
+
+msgctxt "#32100"
+msgid "System"
+msgstr "系统"
+
+msgctxt "#32101"
+msgid "Network"
+msgstr "网络"
+
+msgctxt "#32102"
+msgid "Connections"
+msgstr "连接"
+
+msgctxt "#32103"
+msgid "Services"
+msgstr "服务"
+
+msgctxt "#32104"
+msgid "About"
+msgstr "关于"
+
+msgctxt "#32105"
+msgid "System information"
+msgstr "系统信息"
+
+msgctxt "#32106"
+msgid "System Name"
+msgstr "系统名称"
+
+msgctxt "#32107"
+msgid "Timezone"
+msgstr "时区"
+
+msgctxt "#32108"
+msgid "Automatic time (NTP)"
+msgstr "自动时间同步（NTP）"
+
+msgctxt "#32109"
+msgid "Reboot"
+msgstr "重启"
+
+msgctxt "#32110"
+msgid "Power off"
+msgstr "关机"
+
+msgctxt "#32111"
+msgid "SSH server"
+msgstr "SSH 服务"
+
+msgctxt "#32112"
+msgid "Device model"
+msgstr "设备型号"
+
+msgctxt "#32113"
+msgid "Kernel"
+msgstr "内核"
+
+msgctxt "#32114"
+msgid "Operating system"
+msgstr "操作系统"
+
+msgctxt "#32115"
+msgid "Uptime"
+msgstr "运行时间"
+
+msgctxt "#32116"
+msgid "Memory"
+msgstr "内存"
+
+msgctxt "#32117"
+msgid "System storage"
+msgstr "系统存储"
+
+msgctxt "#32118"
+msgid "Media storage"
+msgstr "媒体存储"
+
+msgctxt "#32119"
+msgid "CPU temperature"
+msgstr "CPU 温度"
+
+msgctxt "#32120"
+msgid "Network addresses"
+msgstr "网络地址"
+
+msgctxt "#32121"
+msgid "Create diagnostics bundle"
+msgstr "生成诊断包"
+
+msgctxt "#32122"
+msgid "Setting saved"
+msgstr "设置已保存"
+
+msgctxt "#32123"
+msgid "Reboot now?"
+msgstr "现在重启？"
+
+msgctxt "#32124"
+msgid "Power off now?"
+msgstr "现在关机？"
+
+msgctxt "#32126"
+msgid "Diagnostics saved to:\n{}"
+msgstr "诊断包已保存到：\n{}"
+
+msgctxt "#32127"
+msgid "Reconnect"
+msgstr "重新连接"
+
+msgctxt "#32130"
+msgid "NTP servers"
+msgstr "NTP 服务器"
+
+msgctxt "#32131"
+msgid "Network information"
+msgstr "网络信息"
+
+msgctxt "#32132"
+msgid "Select time zone"
+msgstr "选择时区"
+
+msgctxt "#32133"
+msgid "Persistent system log"
+msgstr "持久化系统日志"
+
+msgctxt "#32134"
+msgid "The system is rebooting."
+msgstr "系统正在重启。"
+
+msgctxt "#32135"
+msgid "The system is shutting down."
+msgstr "系统正在关机。"
+
+msgctxt "#32136"
+msgid "SSH setting saved"
+msgstr "SSH 设置已保存"
+
+msgctxt "#32137"
+msgid "Disabling SSH will close remote access. Continue?"
+msgstr "关闭 SSH 将断开远程访问，继续？"
+
+msgctxt "#32138"
+msgid "The operation failed."
+msgstr "操作失败。"
+
+msgctxt "#32139"
+msgid "NTP servers updated"
+msgstr "NTP 服务器已更新"
+
+msgctxt "#32140"
+msgid "Unknown"
+msgstr "未知"
+
+msgctxt "#32141"
+msgid "Unavailable"
+msgstr "不可用"
+
+msgctxt "#32142"
+msgid "MAC address"
+msgstr "MAC 地址"
+
+msgctxt "#32143"
+msgid "Processor"
+msgstr "处理器"
+
+msgctxt "#32150"
+msgid "Select an item and press OK."
+msgstr "选择项目后按确定。"
+
+msgctxt "#32151"
+msgid "Change the device name used on the network."
+msgstr "修改设备在网络中的名称。"
+
+msgctxt "#32152"
+msgid "Select the time zone used by the system clock."
+msgstr "选择系统时钟使用的时区。"
+
+msgctxt "#32153"
+msgid "Keep the clock synchronized with network time servers."
+msgstr "使用网络时间服务器保持时钟同步。"
+
+msgctxt "#32154"
+msgid "Restart the device."
+msgstr "重启设备。"
+
+msgctxt "#32155"
+msgid "Shut down the device."
+msgstr "关闭设备。"
+
+msgctxt "#32156"
+msgid "Enable or disable the SSH remote shell."
+msgstr "开启或关闭 SSH 远程登录。"
+
+msgctxt "#32157"
+msgid "Read-only system information."
+msgstr "只读的系统信息。"
+
+msgctxt "#32158"
+msgid "State"
+msgstr "状态"
+
+msgctxt "#32159"
+msgid "Select a network to connect, disconnect or forget it."
+msgstr "选中热点后可连接、断开或忘记。"
+
+msgctxt "#32160"
+msgid "Create a support archive with logs and system state."
+msgstr "生成包含日志和系统状态的诊断包。"
+
+msgctxt "#32161"
+msgid "Allow system logs to survive reboots."
+msgstr "允许系统日志在重启后保留。"
+
+msgctxt "#32162"
+msgid "Enter NTP servers separated by spaces. Leave empty to use the system default."
+msgstr "输入以空格分隔的 NTP 服务器；留空使用系统默认值。"
+
+msgctxt "#32164"
+msgid "Address"
+msgstr "地址"
+
+msgctxt "#32165"
+msgid "Method"
+msgstr "方式"
+
+msgctxt "#32166"
+msgid "Interface"
+msgstr "接口"
+
+msgctxt "#32170"
+msgid "Power"
+msgstr "电源"
+
+msgctxt "#32171"
+msgid "Maintenance"
+msgstr "维护"
+
+msgctxt "#32172"
+msgid "Configure the device name, time zone and time synchronization."
+msgstr "配置设备名称、时区与时间同步。"
+
+msgctxt "#32173"
+msgid "Review the wireless network state and IPv4 configuration."
+msgstr "查看无线网络状态与 IPv4 配置。"
+
+msgctxt "#32174"
+msgid "Enable remote access, persistent logs and diagnostics."
+msgstr "开启远程访问、持久日志与诊断。"
+
+msgctxt "#32175"
+msgid "OS Configuration"
+msgstr "系统配置"
+
+msgctxt "#32176"
+msgid "Distribution: "
+msgstr "发行版： "
+
+msgctxt "#32177"
+msgid "Version: "
+msgstr "版本： "
+
+msgctxt "#32178"
+msgid "Architecture: "
+msgstr "架构： "
+
+msgctxt "#32179"
+msgid "LibreELEC is created by a global team of Linux and Kodi enthusiasts who contribute time and effort to manage the project, write code, and provide support. We have fun making it. We hope you have fun using it!"
+msgstr "LibreELEC 由全球范围内的 Linux 与 Kodi 爱好者组成的团队打造，大家投入时间与精力管理项目、编写代码并提供技术支持。我们在开发过程中乐在其中，也希望你能享受使用的乐趣！"
+
+msgctxt "#32180"
+msgid "[B]Support[/B] is provided via our forum:[CR]https://forum.libreelec.tv[CR][CR][B]Documentation[/B] can be read in our wiki:[CR]https://libreelec.wiki[CR][CR][B]Code[/B] can be found on GitHub:[CR]https://github.com/LibreELEC[CR][CR][B]Donations[/B] towards project expenses are accepted via OpenCollective:[CR]https://opencollective.com/libreelec/donate"
+msgstr "[B]支持[/B]可通过我们的论坛获取：[CR]https://forum.libreelec.tv[CR][CR][B]文档[/B]可通过我们的维基查阅：[CR]https://libreelec.wiki[CR][CR][B]代码[/B]可在 GitHub 获取：[CR]https://github.com/LibreELEC[CR][CR][B]捐款[/B]可通过 OpenCollective 捐赠支持：[CR]https://opencollective.com/libreelec/donate"
+
+msgctxt "#32181"
+msgid "Useful information like version and architecture details, support and documentation links, and how to donate and support the project."
+msgstr "有用的信息，如版本和体系结构详细信息，支持和文档链接，以及如何捐赠和支持项目。"

@@ -1,0 +1,22 @@
+[Unit]
+Description=HisiELEC settings backend
+After=hisilicon-modules.service
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=root
+RuntimeDirectory=hisielec
+RuntimeDirectoryMode=0750
+Environment=HISI_SETTINGS_SOCKET=/run/hisielec/settings.sock
+Environment=LD_LIBRARY_PATH=@APP@/lib
+Environment=PYTHONHOME=@APP@
+ExecStart=@APP@/bin/python3.11 @APP@/share/kodi/addons/script.hisielec.settings/resources/lib/settings-service.py
+Restart=on-failure
+RestartSec=2
+KillMode=mixed
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

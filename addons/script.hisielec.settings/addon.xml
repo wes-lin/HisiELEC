@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="script.hisielec.settings" name="HisiELEC" version="0.4.0" provider-name="HisiELEC">
+<addon id="script.hisielec.settings" name="HisiELEC" version="0.5.0" provider-name="HisiELEC">
   <requires><import addon="xbmc.python" version="3.0.1" /></requires>
   <extension point="xbmc.python.script" library="default.py"><provides>executable</provides></extension>
   <extension point="xbmc.addon.metadata">
-    <summary lang="zh_CN">无线网络设置</summary><summary lang="en_GB">Wireless network settings</summary>
-    <description lang="zh_CN">查看网络状态、扫描热点、连接 Wi-Fi 和设置开机自动连接。</description>
-    <description lang="en_GB">View status, scan access points and manage the HisiELEC wireless service.</description>
+    <summary lang="zh_CN">系统与网络设置</summary><summary lang="en_GB">System and network settings</summary>
+    <description lang="zh_CN">查看系统信息，设置主机名、时区、时间同步、SSH、系统日志和电源操作，并管理 Wi-Fi 连接。</description>
+    <description lang="en_GB">View system information; manage host name, time zone, time synchronisation, SSH, system logs, power actions and Wi-Fi connections.</description>
     <assets><icon>resources/skins/Default/media/icon.png</icon><fanart>resources/skins/Default/media/fanart.png</fanart></assets><platform>linux</platform><license>GPL-2.0-or-later</license>
   </extension>
 </addon>
