@@ -14,6 +14,13 @@ installed = work / 'package/root/histb612-audio-test/hisielec-prototype'
 base = work / 'bookworm/prototype'
 if not (installed / 'lib/kodi/kodi-histb').is_file():
     raise SystemExit('Install Kodi successfully before packaging')
+network_deps = work / 'bookworm/network-deps/manifest.json'
+if not network_deps.is_file():
+    raise SystemExit('Build Kodi with Debian SMB/NFS dependencies before packaging')
+network_dynamic = subprocess.check_output(['readelf', '-d', str(installed / 'lib/kodi/kodi-histb')], text=True)
+for soname in ['libsmbclient.so.0', 'libnfs.so.13']:
+    if '[' + soname + ']' not in network_dynamic:
+        raise SystemExit('Kodi was built without required network library: ' + soname)
 shutil.copytree(installed, base, dirs_exist_ok=True)
 (base / 'lib/kodi/addons').mkdir(parents=True, exist_ok=True)
 shutil.copytree(root / 'addons', base / 'share/kodi/addons', dirs_exist_ok=True)
@@ -42,16 +49,18 @@ for name in ['python3.11', 'python3']:
 for path in (sdk / 'out/hi3798mv200/hi3798mv2dmo/lib64/share').glob('*.so*'):
     if path.name.startswith(('libhi_common.so', 'libhi_msp.so', 'libjpeg.so')):
         shutil.copy2(path.resolve(), base / 'lib' / path.name)
-tc = work / 'toolchains/gcc-arm-8.3-2019.03-x86_64-aarch64-linux-gnu/aarch64-linux-gnu/lib64'
-for name in ['libstdc++.so.6', 'libgcc_s.so.1', 'libatomic.so.1']:
-    shutil.copy2((tc / name).resolve(), base / 'lib' / name)
+# Use Debian's matched C++ runtime for Samba/ICU and Kodi. Old SDK runtime
+# copies can shadow the system library and break its versioned dependencies.
+for pattern in ['libstdc++.so*', 'libgcc_s.so*', 'libatomic.so*']:
+    for path in (base / 'lib').glob(pattern):
+        path.unlink()
 shutil.copy2(work / 'native-video/libhisielec-video.so', base / 'lib')
 shutil.rmtree(base / 'modules', ignore_errors=True)
 shutil.copytree(work / 'bookworm/gpu/modules', base / 'modules')
-for name in ['start-kodi.sh', 'kodi-session.sh', 'gui-mode.py', 'kodi-rpc.py', 'kodi-control', 'prepare-platform.sh', 'check-platform.sh', 'hisielec.service', 'hisielec-settings.service']:
+for name in ['start-kodi.sh', 'kodi-session.sh', 'gui-mode.py', 'kodi-rpc.py', 'kodi-control', 'prepare-platform.sh', 'check-platform.sh', 'hisielec.service', 'hisielec-settings.service', 'hisielec-display.service', 'hisielec-power.service', 'hisielec-standby.sh', 'logind-power-key.conf', 'prepare-display.sh']:
     shutil.copy2(root / 'runtime' / name, base / name)
 addon_lib = root / 'addons/script.hisielec.settings/resources/lib'
-for name in ['network-service', 'network-service.py', 'network-address.py', 'network-dhcp-hook', 'enable-settings.sh', 'kodi-temperature', 'configure-temperature.py']:
+for name in ['network-service', 'network-service.py', 'network-address.py', 'network-dhcp-hook', 'enable-settings.sh', 'kodi-temperature', 'configure-kodi-defaults.py']:
     shutil.copy2(addon_lib / name, base / name)
 shutil.copytree(root / 'runtime/userdata', base / 'default-userdata', dirs_exist_ok=True)
 fonts = base / 'etc/fonts'
@@ -63,7 +72,15 @@ fonts.mkdir(parents=True, exist_ok=True)
 cc = sdk / 'tools/linux/toolchains/aarch64-histbv100-linux/bin/aarch64-histbv100-linux-gcc'
 subprocess.run([str(cc), '-O2', str(root / 'native/fb-mode.c'), '-o', str(base / 'fb-mode')], check=True)
 subprocess.run([str(cc), '-O2', str(root / 'native/fb-grab.c'), '-o', str(base / 'fb-grab')], check=True)
+subprocess.run(['bash', str(root / 'scripts/build-native-power.sh')], check=True)
+for name in ['hisielec-hdmi', 'hisielec-powerd']:
+    shutil.copy2(work / 'native-power' / name, base / name)
+subprocess.run(['bash', str(root / 'scripts/build-startup.sh')], check=True)
+shutil.copy2(work / 'startup/fb-startup', base / 'fb-startup')
+shutil.copy2(work / 'startup/splash.ppm', base / 'startup.ppm')
 manifest = {'status': 'development-prototype',
+            'debian_runtime_packages': ['libstdc++6', 'libgcc-s1', 'libatomic1', 'libsmbclient', 'libnfs13'],
+            'network_build_dependencies': json.loads(network_deps.read_text()),
             'source_lock': json.loads((root / 'sources.lock.json').read_text()),
             'project_sources': [], 'files': [], 'links': []}
 for source in sorted(root.rglob('*')):
@@ -71,7 +88,7 @@ for source in sorted(root.rglob('*')):
         continue
     manifest['project_sources'].append({'path': str(source.relative_to(root)),
                                        'sha256': hashlib.sha256(source.read_bytes()).hexdigest()})
-reserved = ('libc.so', 'libpthread.so', 'libm.so', 'libdl.so', 'librt.so', 'ld-linux')
+reserved = ('libc.so', 'libpthread.so', 'libm.so', 'libdl.so', 'librt.so', 'ld-linux', 'libstdc++.so', 'libgcc_s.so', 'libatomic.so')
 for path in sorted(base.rglob('*')):
     if path.is_symlink():
         manifest['links'].append({'path': str(path.relative_to(base)), 'target': os.readlink(path)})

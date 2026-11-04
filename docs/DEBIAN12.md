@@ -57,7 +57,7 @@ bash scripts/install-bookworm.sh /path/to/prototype.tar.gz /path/to/gpu/modules
 
 ## 未完成
 
-遥控器实体按键及红外接收、PGS/更复杂字幕、SMB/NFS 网络共享、整片播放与长稳验收。
+遥控器实体按键及红外接收、PGS/更复杂字幕、真实 NAS 的 SMB/NFS 发现与长期吞吐、整片播放与长稳验收。
 原先的跳转旧帧释放告警已通过用户态通道重建修正，见下方回归记录；仍需整片和长期验收。
 HDR 调色和“抓特务”专项按用户要求暂停。
 日志目录：`~/histb/build/hisielec/logs/20261103/`。
@@ -548,3 +548,69 @@ eth0 与 `wlx38839a920642` 均正常；Mali 已加载且 `/dev/mali` 存在；
 Kodi 服务 `active`、`NRestarts=0`，日志为
 `GUI format 1920x1080, Display HDMI: 1920x1080 @ 60.00Hz`；
 dmesg 无 BUG/Oops/Call trace/vermagic 错误。
+
+### 2026-11-04：1080p 启动图恢复
+
+本轮更新同 ABI hi_fb.ko，默认显存可容纳 1080p 双缓冲；配合提前准备画布、保持图层和 CPU 启动图，系统重启后自动进入主页，原有 Kodi logo 可见。
+启动采样仍捕捉到 GPU 接管时的一次黑帧，不能宣称电视端完全无黑屏；断电冷启动未验收。
+需要同时更新启动工具、服务、Kodi 程序与显示模块，单独拷贝启动脚本不完整。见 [启动画面交接](STARTUP-DISPLAY.md)。
+
+后续已补齐独立 G1 启动图层：覆盖 Mali 初始化，在 Kodi 第一帧完成并经过两个显示同步边界后撤下。
+新版两次系统重启的 76 张有效抓图均未见黑帧；4 次切层/首页换页采样无效，已记录；电视端与断电冷启动未现场验收。
+同 ABI 显示模块新增 G1 首开隐藏与 proc 归属修复，视频/音频自然结束回归通过。详情见 STARTUP-DISPLAY.md。
+
+### 2026-11-04：启动 HDMI 断链修复完成
+
+进一步发现 logo 后“无信号”来自 HDMI 模式查询句柄关闭时误停止内核持有的输出，修复前 PHY 关闭约 7.076 秒。已更新同 ABI `hi_hdmi.ko`，系统/Kodi 重启 20 秒监测各 487 次均保持 1080p60 和 PHY 开启，连续 5 次 EDID 查询与 H.264 音频回归通过。现场用户已确认启动正常。此前图层抓图没有覆盖这一链路问题；断电冷启动尚无独立记录。原因、部署及证据见 [启动画面交接](STARTUP-DISPLAY.md)。
+
+### 2026-11-04：日志控制台统一 1080p
+
+将 6.12 物理媒体路径的 PDM HD 默认画布从 1280×720 改为 1920×1080，同步 VOU 与 HIFB 早期默认值。匹配 ABI 的 hi_pdm.ko 已更新并重启；fbcon 首次注册即 240×67 字符，显示服务执行前已确认 fb0 与 DISP 均为 1920×1080。20 秒 482 次采样尺寸、1080p60 时序和 PHY 状态均未变化；Kodi 正常进入主页。依赖已部署的 HIFB 双缓冲显存修复，未修改 bootloader 或刷写 kernel 分区，详情见 [启动画面交接](STARTUP-DISPLAY.md)。
+
+### 2026-11-04：SMB / NFS 客户端接入与基础回归
+
+启用 Kodi 内置 SMB、NFS，构建采用 Debian 12 签名仓库的 ARM64 开发包，安装依赖 libsmbclient/libnfs13 及 Debian 配套 C++ 运行库；安装包移除旧 SDK 的 C++ 运行库副本。SMB2.1 认证、SMB3.11 访问、NFSv3 中文目录/文件与原生视频音频通过，暂停恢复、seek 和自然 EOF 通过；服务关闭/恢复后的目录访问回归通过。同一进程恢复无需重启。临时服务器、源、凭据和测试用户已清理，本地播放回归通过。真实 NAS 发现、NFSv4、域认证、加密、播放中断网和长期吞吐仍待专项验证。细节见 [网络共享](NETWORK-SHARES.md)。
+
+### 2026-11-04：Kodi 官方插件源证书修复
+
+`depends` 构建的 OpenSSL 把默认 CA 路径编成了构建机路径
+`/home/wesl/histb/build/hisielec/depends/aarch64-linux-gnu-release/ssl/cert.pem`，
+该路径在板端不存在；Kodi 又未配置 `catrustfile`，不会回退到自带的
+`share/kodi/system/certs/cacert.pem`。于是仓库索引 HTTPS 校验报 `(60)`，
+`CAddonDatabase` 把 `repository.xbmc.org` 的插件关联清空，界面“从库安装”没有条目。
+系统 `wget` 正常是因为它使用 Debian 系统证书，与 Kodi 内置 curl 无关。
+
+默认及既有 `advancedsettings.xml` 现均写入
+`network/catrustfile = special://xbmc/system/certs/cacert.pem`；
+原 `configure-temperature.py` 改名为 `configure-kodi-defaults.py`，启动前幂等补齐
+温度命令与该证书配置，不覆盖用户已有项。证书文件由 Kodi 的
+`cmake/installdata/common/certificates.txt` 随 `system/certs/*` 安装，不依赖构建机。
+
+板端已热修复并重启验证：日志 `SSL_CERT_FILE` 指向
+`/opt/hisielec/share/kodi/system/certs/cacert.pem`；`repository.xbmc.org` 3.4.0
+刷新成功（耗时 8 秒），831 个插件条目写入 `addonlinkrepo`；RPC 可列出
+167 个视频插件，自带元数据插件已从 mirrors.kodi.tv 下载并升级到新版本。
+本轮强制刷新期间 Kodi 曾以 134 退出一次，systemd 自动重启后完成安装；
+历史日志另有 139/143 退出记录，属既有偶发问题，本次未复现。
+
+### 2026-11-05：退出 Kodi 后电视真正“无信号”
+
+此前退出 Kodi 只做 AVMUTE + 隐藏图层，电视仍保持链路并停留在最后一帧日志。
+现改为真正的机顶盒待机：`hisielec-standby.sh` 先 `screen off`，再
+`hisielec-hdmi signal off`。`signal off` 的顺序不能颠倒——
+
+1. `echo thread 0 > /proc/msp/hdmi0` 停掉驱动 HPD/RSEN 事件线程；
+2. 再发 `CMD_HDMI_STOP` 关闭 TMDS PHY。
+
+如果先 STOP，拔链产生的 HPD 脉冲会被事件线程接住并重新执行 `DRV_HDMI_Start`，
+画面约 1 秒后自己回来，这也是之前“看起来关了又亮”的原因。线程 park 之后
+`PhyOutputEnable` 保持 `NO`，电视持续显示“无信号”。唤醒由常驻
+`hisielec-powerd` 监听遥控器电源键完成，systemd 启动 `hisielec.service` 时
+`ExecStartPre` 依次执行 `signal on`（先 `thread 1`，再在 `RunStatus` 非 `START`
+时补 `CMD_HDMI_START`）、`screen on`、`mute off`。
+
+板端实测：`systemctl stop hisielec` 后 2/30/60 秒采样均为
+`ThreadRun NO`、`RunStatus OPEN STOP`、`PhyOutputEnable NO`，无回弹；
+`systemctl start hisielec` 后 3 秒内恢复 `ThreadRun YES`、`OPEN START`、
+`PhyOutputEnable YES`，Kodi 正常起播，待机标记被清除。崩溃退出（非 0 状态）
+仍保留画面交给 `Restart=on-failure`。

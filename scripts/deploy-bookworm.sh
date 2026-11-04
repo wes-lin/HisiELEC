@@ -24,7 +24,7 @@ for file in hisielec-kodi21.3-bookworm.tar.gz board-support.tar.gz; do
     [[ -f $file ]] || exit 1
 done
 missing=()
-for package in libasound2-data xkb-data libx11-data fonts-dejavu-core fonts-wqy-microhei systemd-timesyncd; do
+for package in libasound2-data xkb-data libx11-data fonts-dejavu-core fonts-wqy-microhei systemd-timesyncd libstdc++6 libgcc-s1 libatomic1 libsmbclient libnfs13; do
     if [[ $(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || :) != 'install ok installed' ]]; then missing+=("$package"); fi
 done
 if [[ ${#missing[@]} -gt 0 ]]; then
@@ -59,7 +59,7 @@ was_active=no
 if systemctl is-active --quiet hisielec.service; then was_active=yes; fi
 if systemctl cat hisielec.service >/dev/null 2>&1; then systemctl stop hisielec.service; fi
 bash "$project/scripts/install-bookworm.sh" "$bundle/hisielec-kodi21.3-bookworm.tar.gz" "$stage/gpu/modules"
-if [[ $enable = yes ]]; then systemctl enable hisielec.service; fi
+if [[ $enable = yes ]]; then systemctl enable hisielec.service hisielec-power.service; fi
 if [[ $was_active = yes || $enable = yes ]]; then
     systemctl start hisielec.service
     ready=no

@@ -28,6 +28,12 @@ script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 for path in /usr/share/alsa/alsa.conf /usr/share/X11/xkb /usr/share/X11/locale/compose.dir /usr/share/fonts/truetype/wqy/wqy-microhei.ttc; do
     [[ -e "$path" ]] || { echo "Missing runtime data: $path" >&2; exit 1; }
 done
+for package in libstdc++6 libgcc-s1 libatomic1 libsmbclient libnfs13; do
+    [[ $(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || :) = 'install ok installed' ]] || {
+        echo "Missing Debian runtime package: $package (use deploy-bookworm.sh --install-deps)" >&2
+        exit 1
+    }
+done
 if systemctl is-active --quiet hisielec.service; then
     echo 'Stop hisielec.service before updating' >&2
     exit 1
@@ -57,6 +63,10 @@ chown -R root:root "$stage"
 if [[ -e /opt/hisielec ]]; then mv /opt/hisielec /opt/hisielec.previous; fi
 mv "$stage" /opt/hisielec
 install -m644 "$script_dir/../runtime/hisielec.service" /etc/systemd/system/hisielec.service
+install -m644 "$script_dir/../runtime/hisielec-display.service" /etc/systemd/system/hisielec-display.service
+install -m644 "$script_dir/../runtime/hisielec-power.service" /etc/systemd/system/hisielec-power.service
+mkdir -p /etc/systemd/logind.conf.d
+install -m644 "$script_dir/../runtime/logind-power-key.conf" /etc/systemd/logind.conf.d/50-hisielec-power.conf
 bash "$script_dir/install-network-settings.sh" /opt/hisielec
 systemctl daemon-reload
 rm -rf -- /opt/hisielec.previous

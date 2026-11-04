@@ -1,0 +1,16 @@
+[Unit]
+Description=HisiELEC standby power-key watcher
+After=hisilicon-modules.service systemd-udev-settle.service
+Before=hisielec.service
+StartLimitIntervalSec=60
+StartLimitBurst=10
+
+[Service]
+Type=simple
+User=root
+ExecStart=/opt/hisielec/hisielec-powerd
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

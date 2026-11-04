@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "WinSystemHiSTB.h"
+#include "ServiceBroker.h"
 #include "cores/VideoPlayer/HiSTB/VideoHiSTB.h"
 
 #include "cores/VideoPlayer/DVDCodecs/DVDFactoryCodec.h"
@@ -15,7 +16,10 @@
 #include <algorithm>
 #include <cerrno>
 #include <cmath>
+#include <climits>
 #include <cstring>
+#include <cstdlib>
+#include <signal.h>
 #include <fcntl.h>
 #include <linux/fb.h>
 #include <sys/ioctl.h>
@@ -224,8 +228,30 @@ void CWinSystemHiSTB::UpdateResolutions()
 void CWinSystemHiSTB::SetVSyncImpl(bool enable) { m_eglContext.SetVSync(enable); }
 void CWinSystemHiSTB::PresentRenderImpl(bool rendered)
 {
-  if (rendered && !m_eglContext.TrySwapBuffers())
+  if (!rendered)
+    return;
+  // InitWindow clears/flips before CGUIComponent exists. Keep the boot splash
+  // scanned out until ShowSplash (or the first GUI frame) replaces it.
+  if (m_startupPending && !CServiceBroker::GetGUI())
+    return;
+  if (m_startupPending)
+    glFinish(); // Release the G1 cover only after a completed G0 frame.
+  if (!m_eglContext.TrySwapBuffers())
     CLog::Log(LOGERROR, "HiSTB: EGL swap failed");
+  else if (m_startupPending)
+  {
+    const char* text = std::getenv("HISIELEC_STARTUP_OVERLAY_PID");
+    if (text)
+    {
+      char* end = nullptr;
+      errno = 0;
+      long pid = std::strtol(text, &end, 10);
+      if (!errno && end != text && *end == '\0' && pid > 1 && pid <= INT_MAX)
+        kill(static_cast<pid_t>(pid), SIGUSR1);
+    }
+    CLog::Log(LOGDEBUG, "HiSTB: first GUI frame completed; startup cover released");
+    m_startupPending = false;
+  }
 }
 
 void CWinSystemHiSTB::Register(IDispResource* resource)

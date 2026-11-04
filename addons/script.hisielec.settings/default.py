@@ -135,11 +135,17 @@ def row(typ, label, value='', action='', info=''):
 
 class Settings(xbmcgui.WindowXMLDialog):
     def onInit(self):
+        self.initializing = True
+        self.setProperty('SettingsReady', 'false')
         self.section = 0
         self.shown_section = -1
         self.shown_list_type = -1
         self.nets = None
         self.rows = []
+        self.row_items = []
+        self.row_section = -1
+        self.connection_items = []
+        self.connection_ssids = []
         self.net = {}
         self.sys = {}
         self.sys_error = ''
@@ -152,17 +158,22 @@ class Settings(xbmcgui.WindowXMLDialog):
                            (32104, 1900, 32157)]
         sidebar = self.getControl(1000)
         sidebar.reset()
+        menu_items = []
         for label, list_type, info in self.categories:
             item = xbmcgui.ListItem(T(label))
             item.setProperty('listTyp', str(list_type))
             item.setProperty('InfoText', T(info))
-            sidebar.addItem(item)
+            menu_items.append(item)
+        sidebar.addItems(menu_items)
         # Match LibreELEC: the window opens with the selected menu entry's InfoText.
         self.setProperty('InfoText', T(self.categories[0][2]))
         self.refresh(force=True)
         self.shown_section = self.section
         self.shown_list_type = self.categories[self.section][1]
-        self.bind_menu_right()
+        self.setProperty('SettingsListType', str(self.shown_list_type))
+        self.setProperty('InfoText', T(self.categories[0][2]))
+        self.setProperty('SettingsReady', 'true')
+        self.initializing = False
         self.setFocusId(1000)
         # The service pushes changes (DHCP address, watchdog reconnect) that no
         # key press would otherwise discover; only a flag is set here.
@@ -226,7 +237,8 @@ class Settings(xbmcgui.WindowXMLDialog):
         except RuntimeError as error:
             self.net_error = str(error)
         self.nets = None
-        self.reload()
+        if self.section in (1, 2):
+            self.reload()
 
     def fetch(self):
         self.sys_error = ''
@@ -279,37 +291,25 @@ class Settings(xbmcgui.WindowXMLDialog):
         except Exception:
             pass
 
-    def bind_menu_right(self):
-        # Keep the right arrow bound to the list that is actually shown.
-        try:
-            self.getControl(1000).controlRight(
-                self.getControl(self.categories[self.section][1]))
-        except Exception:
-            pass
-
     def switch_section(self):
         list_type = self.categories[self.section][1]
         self.fade_lists(list_type, list_type == self.shown_list_type)
         self.reload()
         self.fade_in(list_type)
-        self.bind_menu_right()
+        self.setProperty('SettingsListType', str(list_type))
         self.shown_section = self.section
         self.shown_list_type = list_type
 
-    def add_row(self, target, value):
-        item = xbmcgui.ListItem(value['label'])
+    @staticmethod
+    def set_row(item, value):
         item.setProperty('Typ', value['typ'])
         item.setProperty('value', str(value['value']))
         item.setProperty('entry', value['action'])
         item.setProperty('InfoText', value['info'] or T(32150))
-        target.addItem(item)
-        self.rows.append(value)
 
     def load_settings(self, preserve=False):
         rows = self.getControl(1100)
         position = rows.getSelectedPosition() if preserve else 0
-        rows.reset()
-        self.rows = []
         if self.section == 0:
             values = [row('separator', T(32175))]
             if self.sys:
@@ -358,13 +358,30 @@ class Settings(xbmcgui.WindowXMLDialog):
                 values.append(row('text', T(32138), self.sys_error, '', T(32157)))
         else:
             values = []
-        for value in values:
-            self.add_row(rows, value)
-        # LibreELEC keeps the cursor on the row the user just acted on, so the
-        # rebuilt list must not bounce back to the top.
-        if 0 <= position < len(self.rows):
-            rows.selectItem(position)
-        self.update_info(rows)
+        # Refresh values in place: resetting a live list makes the highlight
+        # and scroll position jump even when only a network address changed.
+        same_rows = (self.row_section == self.section and
+                     [(v['typ'], v['label'], v['action']) for v in values] ==
+                     [(v['typ'], v['label'], v['action']) for v in self.rows])
+        if same_rows:
+            for item, old, value in zip(self.row_items, self.rows, values):
+                if old != value:
+                    self.set_row(item, value)
+        else:
+            items = []
+            for value in values:
+                item = xbmcgui.ListItem(value['label'])
+                self.set_row(item, value)
+                items.append(item)
+            rows.reset()
+            rows.addItems(items)
+            self.row_items = items
+            self.row_section = self.section
+            if 0 <= position < len(items):
+                rows.selectItem(position)
+        self.rows = values
+        if not self.initializing and self.getFocusId() == 1100:
+            self.update_info(rows)
 
     def load_about(self):
         # LibreELEC's About page is static: only the three identity rows are
@@ -378,16 +395,24 @@ class Settings(xbmcgui.WindowXMLDialog):
     def load_connections(self):
         rows = self.getControl(1200)
         position = rows.getSelectedPosition()
-        rows.reset()
-        # Scanning blocks the UI, so keep the result until the user acts on it.
+        selected = (self.connection_ssids[position]
+                    if 0 <= position < len(self.connection_ssids) else None)
         if self.nets is None:
             self.nets = [] if not self.net else call('network', 'scan')
-            if self.nets:
-                self.nets.sort(key=lambda n: (n['ssid'] != self.net['ssid'],
-                                              n['ssid'] != self.net['saved_ssid'], -n['signal']))
-        for net in self.nets:
-            item = xbmcgui.ListItem(safe(net['ssid']))
-            item.setProperty('netType', 'wifi')
+            # A signal-strength refresh must not rearrange the selected list.
+            previous = {ssid: index for index, ssid in enumerate(self.connection_ssids)}
+            self.nets.sort(key=lambda n: (previous.get(n['ssid'], len(previous)),
+                                         n['ssid'] != self.net.get('ssid'),
+                                         n['ssid'] != self.net.get('saved_ssid'),
+                                         -n['signal']))
+        labels = [safe(net['ssid']) for net in self.nets]
+        identities = [net['ssid'] for net in self.nets]
+        if not labels:
+            labels = [T(32032) if self.net else self.net_error]
+            identities = [None]
+        same_rows = identities == self.connection_ssids
+        items = self.connection_items if same_rows else [xbmcgui.ListItem(label) for label in labels]
+        for item, net in zip(items, self.nets):
             connected = net['ssid'] == self.net['ssid'] and self.net['state'] == 'COMPLETED'
             if connected:
                 state, address = T(32017), ', '.join(self.net['addresses'])
@@ -395,20 +420,25 @@ class Settings(xbmcgui.WindowXMLDialog):
                 state, address = T(32018), ''
             else:
                 state, address = T(32019), ''
-            item.setProperty('State', state)
-            item.setProperty('Interface', '')
-            item.setProperty('Address', address)
-            item.setProperty('Online', '1' if connected else '0')
-            item.setProperty('Method', T(32020 if net['secure'] else 32021))
-            item.setProperty('Strength', str(max(0, min(100, int((net['signal'] + 100) * 2)))))
-            item.setProperty('Security', '1' if net['secure'] else '0')
-            item.setProperty('Favorite',
-                             '1' if net['ssid'] == self.net['saved_ssid'] else '0')
-            rows.addItem(item)
-        if not self.nets:
-            rows.addItem(xbmcgui.ListItem(T(32032) if self.net else self.net_error))
-        elif 0 <= position < rows.size():
-            rows.selectItem(position)
+            for key, value in {
+                'netType': 'wifi', 'State': state, 'Interface': '', 'Address': address,
+                'Online': '1' if connected else '0',
+                'Method': T(32020 if net['secure'] else 32021),
+                'Strength': str(max(0, min(100, int((net['signal'] + 100) * 2)))),
+                'Security': '1' if net['secure'] else '0',
+                'Favorite': '1' if net['ssid'] == self.net['saved_ssid'] else '0',
+            }.items():
+                if item.getProperty(key) != value:
+                    item.setProperty(key, value)
+        if not same_rows:
+            rows.reset()
+            rows.addItems(items)
+            self.connection_items = items
+            self.connection_ssids = identities
+            if selected in identities:
+                rows.selectItem(identities.index(selected))
+            elif 0 <= position < len(items):
+                rows.selectItem(position)
         self.setProperty('InfoText', T(32159))
 
     def update_info(self, control):
@@ -418,15 +448,26 @@ class Settings(xbmcgui.WindowXMLDialog):
 
     def skip_separator(self, control, step):
         pos = control.getSelectedPosition()
-        while 0 <= pos + step < len(self.rows):
-            pos += step
-            if self.rows[pos]['typ'] != 'separator':
+        # Kodi has already moved one row before onAction. Only move again
+        # when that row is a heading, otherwise each key skips a real setting.
+        for _ in self.rows:
+            if not 0 <= pos < len(self.rows) or self.rows[pos]['typ'] != 'separator':
                 break
-        else:
-            return
-        control.selectItem(pos)
+            pos = (pos + step) % len(self.rows)
+        if 0 <= pos < len(self.rows):
+            control.selectItem(pos)
+
+    def enter_section(self):
+        list_type = self.categories[self.section][1]
+        if list_type in (1100, 1200):
+            self.setFocusId(list_type)
+            if list_type == 1100:
+                self.skip_separator(self.getControl(1100), 1)
+                self.update_info(self.getControl(1100))
 
     def onFocus(self, control):
+        if self.initializing:
+            return
         # LibreELEC refreshes the bottom InfoText as soon as a list gets focus.
         try:
             self.poll_pending()
@@ -441,6 +482,7 @@ class Settings(xbmcgui.WindowXMLDialog):
                 if item:
                     self.setProperty('InfoText', item.getProperty('InfoText') or T(32150))
             elif control == 1100:
+                self.skip_separator(self.getControl(1100), 1)
                 self.update_info(self.getControl(1100))
             elif control == 1200:
                 self.setProperty('InfoText', T(32159))
@@ -461,6 +503,8 @@ class Settings(xbmcgui.WindowXMLDialog):
                 self.switch_section()
             item = self.getControl(1000).getSelectedItem()
             self.setProperty('InfoText', item.getProperty('InfoText') or T(32150))
+            if action_id == 2:
+                self.enter_section()
         elif focus == 1100:
             if action_id in (3, 4):
                 self.skip_separator(self.getControl(1100), -1 if action_id == 3 else 1)

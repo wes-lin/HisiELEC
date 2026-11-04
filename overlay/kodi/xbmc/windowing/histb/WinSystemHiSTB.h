@@ -41,6 +41,7 @@ protected:
   void PresentRenderImpl(bool rendered) override;
 
 private:
+  bool m_startupPending{true};
   bool ReadFramebufferSize();
   bool ApplyRefreshRate(float rate);
   histb_display* m_display{nullptr};

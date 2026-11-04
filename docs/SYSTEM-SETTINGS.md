@@ -37,16 +37,18 @@ NetworkManager/ConnMan，则拒绝新建第二套网络管理器。
 `package-prototype.py` 自动打包插件、适配器和新安装所需服务脚本。
 设置相关脚本统一归属插件目录 `addons/script.hisielec.settings/resources/lib/`：
 `network-settings`、`network-service`、`network-address.py`、`network-dhcp-hook`、
-`system-settings`、`enable-settings.sh`、`kodi-temperature`、`configure-temperature.py`。
+`system-settings`、`enable-settings.sh`、`kodi-temperature`、`configure-kodi-defaults.py`。
 插件运行时从该目录直接调用 `network-settings` 与 `system-settings`，不在
 `/opt/hisielec/` 保留第二份副本；只有被 systemd/Kodi 引用的服务脚本
 （`network-service`、`network-address.py`、`network-dhcp-hook`、`kodi-temperature`
 等）按固定路径安装到运行目录。
+`configure-kodi-defaults.py` 在 Kodi 启动前幂等补齐 `advancedsettings.xml` 的
+`cputempcommand` 与 `network/catrustfile`，只追加缺失项，保留用户已有配置。
 `runtime/` 只保留启动、会话、显示与 Kodi 控制等系统集成脚本。
 `scripts/install-network-settings.sh` 会把 `runtime/hisielec-settings.service`
 按 `@APP@` 替换后写入 `/etc/systemd/system/`，`daemon-reload` 并启用、重启该服务；
 `package-prototype.py` 也会打包这个 unit。
-`configure-bookworm-skin.py` 复用 Estuary 原 LibreELEC 入口的位置和导航布局。
+`configure-bookworm-skin.py` 对齐 LibreELEC 的顶部入口：将 HisiELEC 放到 Event log 原位置，插件存在时隐藏 Event log，避免在下方再增加一项。重复安装不会生成重复入口。
 `hisielec.service` 的 ExecStartPost 在本机 RPC 就绪后仅启用本工程自带插件。
 
 只更新已有测试板的插件可执行：
@@ -148,3 +150,20 @@ Kodi 空闲时重启以发现新插件；增量安装脚本会备份并升级本
 
 证据：`.tmp/shots/svc_s1..5.png`、`.tmp/shots/open.png`（首帧）、
 `.tmp/shots/open_final.png`（数据完整）。
+
+## 2026-11-04：入口位置、方向键和刷新稳定性
+
+对照本地 LibreELEC.tv 的 `1014-estuary-settings-icon.patch` 与固定版本 settings 插件的 `oeWindows.py`，HisiELEC 0.5.1 调整如下：
+
+- 设置页顶部保留文件管理、附加组件、系统信息、HisiELEC 四个入口。Event log 以 `!System.HasAddon(script.hisielec.settings)` 条件隐藏，功能本身保留；下方不再重复显示 HisiELEC。
+- 左侧分类上下选中即切换内容，右方向键进入相应设置/连接列表，不需要先按确认。进入普通设置时跳过分组标题；上下方向键逐项移动，修正原先在 Kodi 已经移动后再次前进一项的问题。关于页为静态信息，保持左侧焦点。
+- 原窗口逐条 `addItem` 会重复绑定整张列表，初始数据未填完时就可能显示；后台网络通知还会重建系统页。现菜单/列表批量 `addItems`，数据准备好后显示内容，右侧可见页面仅在准备完成后切换。网络通知只刷新网络相关页面。
+- 同一页数据变化时更新已有行的属性，保留焦点与滚动位置；Wi-Fi 信号变化不再重排已显示热点，热点成员变化后按 SSID 恢复选择。
+
+行为测试覆盖右键直接进入、单步移动、网络通知不重建系统页、数值更新保持行与焦点，以及扫描变化保持选中热点。可执行 `python3 -m unittest discover -s tests -p 'test_settings*.py'`。
+
+板端更新备份位于 `/root/hisielec-deploy/settings-ui-align-backup/`；本轮只更新设置插件和皮肤配置，无需重编 Kodi 或更换内核。
+
+本轮板端验收：顶部设置页为 4 个入口，HisiELEC 位于原 Event log 位置且下方无重复项；系统、网络、连接、服务分类的右方向键均进入正确列表，关于页保持左侧焦点。系统设置从第一项按 Down 到第二项、Up 返回第一项通过。连接列表空闲后保持选中热点，没有执行连接、断开或改写网络配置。窗口打开 16 次离散采样中，首张为入口页，随后 15 张 640×360 设置窗口采样一致，未观察到逐行填充或布局二次变化；这不是每帧渲染时序保证。Kodi 无 Python 异常，active、NRestarts=0。
+
+5 项窗口行为测试与 7 项 settings service 测试共 12 项通过，皮肤迁移重复执行确认幂等；`package-prototype.py` 已生成包含 0.5.1 插件与新入口的构建目录。证据位于外部构建目录 `settings-ui-align/`，包括 `rpc-results.json`、`open-frames/`、`tests.log` 与 `package.log`。本轮按键使用 Kodi RPC 模拟，未将其记为实体遥控验收。

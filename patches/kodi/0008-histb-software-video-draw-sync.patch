@@ -1,0 +1,66 @@
+From: HisiELEC
+Subject: [PATCH] histb: finish software video draws before resource reuse
+
+On the fbdev Mali-450 stack, software YUV playback shows red blocks although
+decoded planes, uniforms and texture bindings are correct. Waiting for each
+video draw to finish fixes the corruption. Scope this to HiSTB GLES software
+rendering; the native VDEC/WIN path and other platforms retain their behavior.
+
+diff --git a/xbmc/cores/VideoPlayer/VideoRenderers/CMakeLists.txt b/xbmc/cores/VideoPlayer/VideoRenderers/CMakeLists.txt
+--- a/xbmc/cores/VideoPlayer/VideoRenderers/CMakeLists.txt
++++ b/xbmc/cores/VideoPlayer/VideoRenderers/CMakeLists.txt
+@@ -59,3 +59,7 @@
+ endif()
+ 
+ core_add_library(videorenderers)
++
++if("histb" IN_LIST CORE_PLATFORM_NAME_LC)
++  set_property(SOURCE LinuxRendererGLES.cpp APPEND PROPERTY COMPILE_DEFINITIONS HAVE_HISTB=1)
++endif()
+diff --git a/xbmc/cores/VideoPlayer/VideoRenderers/LinuxRendererGLES.cpp b/xbmc/cores/VideoPlayer/VideoRenderers/LinuxRendererGLES.cpp
+--- a/xbmc/cores/VideoPlayer/VideoRenderers/LinuxRendererGLES.cpp
++++ b/xbmc/cores/VideoPlayer/VideoRenderers/LinuxRendererGLES.cpp
+@@ -34,6 +34,19 @@
+ using namespace Shaders;
+ using namespace Shaders::GLES;
+ 
++namespace
++{
++void FinishHiSTBSoftwareDraw()
++{
++#if defined(HAVE_HISTB)
++  // The vendor Mali fbdev path corrupts software YUV rendering when these
++  // client arrays / video resources are reused before the draw completes.
++  // The native WIN renderer does not use this GLES software-video path.
++  glFinish();
++#endif
++}
++}
++
+ CLinuxRendererGLES::CLinuxRendererGLES()
+ {
+   m_format = AV_PIX_FMT_NONE;
+@@ -935,6 +948,7 @@
+   }
+ 
+   glDrawElements(GL_TRIANGLE_STRIP, 4, GL_UNSIGNED_BYTE, idx);
++  FinishHiSTBSoftwareDraw();
+ 
+   VerifyGLState();
+ 
+@@ -1099,6 +1113,7 @@
+   }
+ 
+   glDrawElements(GL_TRIANGLE_STRIP, 4, GL_UNSIGNED_BYTE, idx);
++  FinishHiSTBSoftwareDraw();
+ 
+   VerifyGLState();
+ 
+@@ -1186,6 +1201,7 @@
+   tex[2][1] = tex[3][1] = imgheight;
+ 
+   glDrawElements(GL_TRIANGLE_STRIP, 4, GL_UNSIGNED_BYTE, idx);
++  FinishHiSTBSoftwareDraw();
+ 
+   glDisableVertexAttribArray(loc);
+   glDisableVertexAttribArray(vertLoc);

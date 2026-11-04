@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Use Debian's CJK font for Estuary text; preserve its clock/monospace fonts."""
+"""Configure Estuary fonts and the LibreELEC-style distribution settings slot."""
 import argparse
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -25,15 +25,32 @@ if changed:
     tree.write(path, encoding='utf-8', xml_declaration=True)
 print('Estuary CJK font entries updated:', changed)
 
-# Reuse Estuary's existing distribution-settings slot and navigation layout.
+# Match LibreELEC's 1014-estuary-settings-icon.patch: use the top Event log
+# slot, retain Event log when the distribution add-on is not installed.
 settings = a.application / 'share/kodi/addons/skin.estuary/xml/Settings.xml'
 tree = ET.parse(settings)
-for item in tree.getroot().iter('item'):
-    action = item.find('onclick')
-    if action is not None and action.text in {'RunAddon(service.libreelec.settings)', 'RunScript(script.hisielec.settings)'}:
-        item.find('label').text = '$ADDON[script.hisielec.settings 32000]'
-        action.text = 'RunScript(script.hisielec.settings)'
-        item.find('icon').text = 'icons/settings/libreelec.png'
-        item.find('visible').text = 'System.AddonIsEnabled(script.hisielec.settings)'
+root = tree.getroot()
+actions = {'RunAddon(service.libreelec.settings)', 'RunScript(script.hisielec.settings)'}
+for content in root.iter('content'):
+    for item in list(content):
+        if item.findtext('onclick') in actions:
+            content.remove(item)
+for content in root.iter('content'):
+    for index, item in enumerate(list(content)):
+        if item.findtext('onclick') != 'ActivateWindow(eventlog)':
+            continue
+        entry = ET.Element('item')
+        for key, value in {
+            'label': '$ADDON[script.hisielec.settings 32000]',
+            'onclick': 'RunScript(script.hisielec.settings)',
+            'icon': 'icons/settings/libreelec.png',
+            'visible': 'System.AddonIsEnabled(script.hisielec.settings)',
+        }.items():
+            ET.SubElement(entry, key).text = value
+        content.insert(index, entry)
+        visible = item.find('visible')
+        if visible is None:
+            visible = ET.SubElement(item, 'visible')
+        visible.text = '!System.HasAddon(script.hisielec.settings)'
 ET.indent(tree, space='  ')
 tree.write(settings, encoding='utf-8', xml_declaration=True)

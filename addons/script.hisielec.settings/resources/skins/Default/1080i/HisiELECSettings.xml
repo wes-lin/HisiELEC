@@ -16,6 +16,7 @@
 
     <control type="group">
       <left>110</left>
+      <visible>String.IsEqual(Window.Property(SettingsReady),true)</visible>
 
       <!-- Main menu (left) -->
       <control type="image">
@@ -30,7 +31,10 @@
         <top>160</top>
         <width>440</width>
         <height>700</height>
-        <onleft>1500</onleft>
+        <onleft>1000</onleft>
+        <onright condition="String.IsEqual(Window.Property(SettingsListType),1100)">1100</onright>
+        <onright condition="String.IsEqual(Window.Property(SettingsListType),1200)">1200</onright>
+        <onright condition="String.IsEqual(Window.Property(SettingsListType),1900)">1000</onright>
         <pagecontrol>-</pagecontrol>
         <scrolltime>300</scrolltime>
         <itemlayout height="75" width="396">
@@ -116,7 +120,7 @@
           <top>0</top>
           <width>1256</width>
           <height>3</height>
-          <visible>String.IsEqual(Container(1000).ListItem.Property(listTyp), 1900)</visible>
+          <visible>String.IsEqual(Window.Property(SettingsListType),1900)</visible>
           <control type="label">
             <left>60</left>
             <top>50</top>
@@ -216,7 +220,7 @@
           <onright>1500</onright>
           <pagecontrol>-</pagecontrol>
           <scrolltime>300</scrolltime>
-          <visible>String.IsEqual(Container(1000).ListItem.Property(listTyp), 1100)</visible>
+          <visible>String.IsEqual(Window.Property(SettingsListType),1100)</visible>
           <itemlayout height="63">
             <!-- entry name and text value -->
             <control type="group">
@@ -394,7 +398,7 @@
           <onright>1500</onright>
           <pagecontrol>-</pagecontrol>
           <scrolltime>300</scrolltime>
-          <visible>String.IsEqual(Container(1000).ListItem.Property(listTyp), 1200)</visible>
+          <visible>String.IsEqual(Window.Property(SettingsListType),1200)</visible>
           <itemlayout height="100">
             <control type="image">
               <width>1256</width>

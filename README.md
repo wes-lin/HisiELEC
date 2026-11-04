@@ -35,6 +35,7 @@
 - [原型实机状态与已知问题](docs/PROTOTYPE-STATUS.md)
 - [实现路线与阶段门槛](docs/ROADMAP.md)
 - [架构及接口边界](docs/ARCHITECTURE.md)
+- [SMB / NFS 网络共享](docs/NETWORK-SHARES.md)
 - [验证、风险与发布标准](docs/VALIDATION.md)
 - [基线、复用清单和参考资料](docs/BASELINES.md)
 

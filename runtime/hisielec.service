@@ -1,8 +1,8 @@
 [Unit]
 Description=HisiELEC Kodi with native HiSTB video
-Requires=hisilicon-modules.service
-After=hisilicon-modules.service systemd-udev-settle.service sound.target hisielec-settings.service
-Wants=hisielec-settings.service
+Requires=hisilicon-modules.service hisielec-display.service
+After=hisilicon-modules.service hisielec-display.service systemd-udev-settle.service sound.target hisielec-settings.service
+Wants=hisielec-settings.service hisielec-power.service
 StartLimitIntervalSec=120
 StartLimitBurst=3
 
@@ -14,8 +14,16 @@ Environment=HISIELEC_LOG_ROOT=/var/log/hisielec
 StateDirectory=hisielec
 LogsDirectory=hisielec
 WorkingDirectory=/opt/hisielec
+# Wake path: clear the standby flag, bring TMDS back, then restore the layer.
+ExecStartPre=-/bin/rm -f /run/hisielec-standby
+ExecStartPre=-/opt/hisielec/hisielec-hdmi signal on
+ExecStartPre=-/opt/hisielec/hisielec-hdmi screen on
+ExecStartPre=-/opt/hisielec/hisielec-hdmi mute off
 ExecStart=/opt/hisielec/start-kodi.sh
+
 ExecStartPost=-/opt/hisielec/enable-settings.sh
+# Clean Kodi exit = display standby; crashes keep the picture for Restart=.
+ExecStopPost=/opt/hisielec/hisielec-standby.sh
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=20

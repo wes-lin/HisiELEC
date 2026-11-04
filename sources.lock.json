@@ -39,5 +39,18 @@
     "candidate_kernel_release": "6.12.0-hisielec",
     "status": "Debian 12 prototype installed; autostart and persistent settings validated; 1080p Main10 smooth/synchronized per user",
     "date": "2026-11-03"
+  },
+  "network_protocols": {
+    "SMB": {
+      "backend": "Debian 12 libsmbclient.so.0",
+      "default_min": 2,
+      "default_max": 3
+    },
+    "NFS": {
+      "backend": "Debian 12 libnfs.so.13",
+      "default_version": 3
+    },
+    "build_dependencies": "APT signed bookworm/bookworm-security ARM64 development packages; exact versions and SHA256 in external bookworm/network-deps/manifest.json",
+    "runtime": "Debian-managed libsmbclient, libnfs13, libstdc++6, libgcc-s1 and libatomic1; private SDK C++ runtime copies removed"
   }
 }

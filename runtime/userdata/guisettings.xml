@@ -5,6 +5,10 @@
   <setting id="services.esallinterfaces">false</setting>
   <setting id="services.webserver">false</setting>
   <setting id="services.zeroconf">false</setting>
+  <setting id="smb.minprotocol">2</setting>
+  <setting id="smb.maxprotocol">3</setting>
+  <setting id="smb.legacysecurity">false</setting>
+  <setting id="nfs.version">3</setting>
   <setting id="audiooutput.passthrough">false</setting>
   <setting id="videoplayer.adjustrefreshrate">0</setting>
   <setting id="audiooutput.audiodevice">ALSA:sysdefault:CARD=HISIAIAO</setting>

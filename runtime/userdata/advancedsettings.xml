@@ -3,4 +3,7 @@
   <loglevel hide="false">1</loglevel>
   <jsonrpc><tcpport>9090</tcpport></jsonrpc>
   <gui><algorithmdirtyregions>0</algorithmdirtyregions></gui>
+  <network>
+    <catrustfile>special://xbmc/system/certs/cacert.pem</catrustfile>
+  </network>
 </advancedsettings>

@@ -1,0 +1,10 @@
+[Unit]
+Description=HisiELEC boot display canvas
+Requires=hisilicon-modules.service
+After=hisilicon-modules.service
+Before=hisielec.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/hisielec/prepare-display.sh
+RemainAfterExit=yes
