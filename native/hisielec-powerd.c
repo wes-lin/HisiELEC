@@ -153,7 +153,17 @@ static void handle_key(const char *source, unsigned int code)
     wake();
 }
 
-static void read_device(struct device *dev)
+static void remove_device(int epfd, struct device *dev)
+{
+    if (dev->fd < 0)
+        return;
+    epoll_ctl(epfd, EPOLL_CTL_DEL, dev->fd, NULL);
+    close(dev->fd);
+    dev->fd = -1;
+    fprintf(stderr, "hisielec-powerd: stopped watching %s\n", dev->path);
+}
+
+static void read_device(int epfd, struct device *dev)
 {
     struct input_event events[32];
     ssize_t len;
@@ -164,13 +174,17 @@ static void read_device(struct device *dev)
         if (len < 0) {
             if (errno == EINTR)
                 continue;
-            if (errno != EAGAIN)
+            if (errno != EAGAIN && errno != EWOULDBLOCK) {
                 fprintf(stderr, "hisielec-powerd: %s: %s\n", dev->path,
                         strerror(errno));
+                remove_device(epfd, dev);
+            }
             return;
         }
-        if (len == 0)
+        if (len == 0) {
+            remove_device(epfd, dev);
             return;
+        }
         count = (size_t)len / sizeof(events[0]);
         for (i = 0; i < count; i++) {
             if (events[i].type != EV_KEY)
@@ -191,7 +205,7 @@ static int device_known(const char *path)
     int i;
 
     for (i = 0; i < device_count; i++)
-        if (!strcmp(devices[i].path, path))
+        if (devices[i].fd >= 0 && !strcmp(devices[i].path, path))
             return 1;
     return 0;
 }
@@ -204,15 +218,20 @@ static void rescan(int epfd)
     char name[64];
     char namepath[80];
     struct epoll_event event;
-    int fd;
+    int fd, slot;
 
     if (!dir)
         return;
     while ((entry = readdir(dir)) != NULL) {
-        if (strncmp(entry->d_name, "event", 5) != 0 || device_count >= MAX_DEVICES)
+        if (strncmp(entry->d_name, "event", 5) != 0)
             continue;
         snprintf(path, sizeof(path), INPUT_DIR "/%s", entry->d_name);
         if (device_known(path))
+            continue;
+        for (slot = 0; slot < device_count; slot++)
+            if (devices[slot].fd < 0)
+                break;
+        if (slot == MAX_DEVICES)
             continue;
         fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
         if (fd < 0)
@@ -233,19 +252,20 @@ static void rescan(int epfd)
         }
         memset(&event, 0, sizeof(event));
         event.events = EPOLLIN;
-        event.data.ptr = &devices[device_count];
+        event.data.ptr = &devices[slot];
         if (epoll_ctl(epfd, EPOLL_CTL_ADD, fd, &event) != 0) {
             close(fd);
             continue;
         }
-        devices[device_count].fd = fd;
-        snprintf(devices[device_count].path, sizeof(devices[device_count].path),
+        devices[slot].fd = fd;
+        snprintf(devices[slot].path, sizeof(devices[slot].path),
                  "%s", path);
-        snprintf(devices[device_count].name, sizeof(devices[device_count].name),
+        snprintf(devices[slot].name, sizeof(devices[slot].name),
                  "%s", name);
         fprintf(stderr, "hisielec-powerd: watching %s [%s]\n",
-                devices[device_count].path, devices[device_count].name);
-        device_count++;
+                devices[slot].path, devices[slot].name);
+        if (slot == device_count)
+            device_count++;
     }
     closedir(dir);
 }
@@ -286,7 +306,10 @@ int main(int argc, char **argv)
         }
         for (i = 0; i < ready; i++) {
             event = &events[i];
-            read_device(event->data.ptr);
+            if (event->events & (EPOLLHUP | EPOLLERR))
+                remove_device(epfd, event->data.ptr);
+            else
+                read_device(epfd, event->data.ptr);
         }
         if (now_ms() - last_scan >= RESCAN_MS) {
             rescan(epfd);
