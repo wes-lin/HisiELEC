@@ -614,3 +614,8 @@ dmesg 无 BUG/Oops/Call trace/vermagic 错误。
 `systemctl start hisielec` 后 3 秒内恢复 `ThreadRun YES`、`OPEN START`、
 `PhyOutputEnable YES`，Kodi 正常起播，待机标记被清除。崩溃退出（非 0 状态）
 仍保留画面交给 `Restart=on-failure`。
+
+
+### 2026-11-05：food.mp4 软件视频偏色修复
+
+TF 的 2304×1440 H.264 food.mp4 走 ff-h264 软件解码，原有红色色块来自 GLES 绘制同步问题。HiSTB 专用补丁在软件视频 draw 后等待 GPU 完成；正式版本已上板，诊断注入已移除。暂停截图与参考图颜色接近，整段 124.96 秒自然结束、ALSA 正常运行；用户确认“颜色正常，播放也正常”。这不是新增 1440p H.264 硬解支持。证据、范围与限制见 [软件视频颜色修复](SOFTWARE-VIDEO.md)。
