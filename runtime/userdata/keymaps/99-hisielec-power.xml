@@ -1,17 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- HisiELEC: never let the remote power key power off the board.
-     A power keypress while Kodi runs must behave like a set-top box
-     standby toggle: Kodi quits, hisielec-standby.sh cuts the HDMI signal
-     (the TV reports "no signal"), and the resident hisielec-powerd wakes the
-     box on the next power keypress. -->
+<!-- HisiELEC: the power key must behave like a set-top box, not switch the
+     board off.  Kodi's default keyboard map already opens the shutdown menu,
+     but remote.xml maps <power> to ShutDown(); override only that entry so a
+     power keypress always shows the menu (Quit / Reboot / Power off).
+     Choosing "Quit" is what enters display standby: hisielec-standby.sh cuts
+     the HDMI signal and the resident hisielec-powerd wakes the box on the next
+     power keypress. -->
 <keymap>
   <global>
-    <keyboard>
-      <power>Quit()</power>
-      <sleep>Quit()</sleep>
-    </keyboard>
     <remote>
-      <power>Quit()</power>
+      <power>ActivateWindow(ShutdownMenu)</power>
     </remote>
   </global>
 </keymap>
