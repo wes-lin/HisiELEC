@@ -41,3 +41,5 @@
 - [基线、复用清单和参考资料](docs/BASELINES.md)
 
 构建与运行入口见 [BUILD.md](docs/BUILD.md)，首次环境审计见 [SDK-USERLAND-AUDIT.md](docs/SDK-USERLAND-AUDIT.md)。Kodi 21.3 固定为 `a3a448d26b8d560a65655dab2cd122994dc4e146`。源码、依赖、软件包和完整日志存放在 `~/histb/build/hisielec/`。
+
+底层 Debian 的 TF/USB 镜像卷标统一为：启动分区 `HISTBBOOT`，系统分区 `SYSTEM`。HisiELEC 当前交付应用安装包，沿用底层系统的卷标。
