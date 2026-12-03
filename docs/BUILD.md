@@ -1,4 +1,7 @@
-# 原型构建入口
+# 构建入口
+
+6.12 完整系统使用 `bash build.sh`，`bash build.sh --plan` 查看顺序。
+公共依赖由 [SDK 统一入口](../../HiSTBLinuxV100R005C00SPC060-6.12/docs/build.md) 管理，下面保留应用组件的开发说明。
 
 已完成源码构建、GUI/H.264实机验证及Main10异步调度修复复测。先前失联本轮未复现，长时间稳定性仍待验收。以下是原型入口，不是完整系统镜像。
 
@@ -20,7 +23,7 @@
 ./scripts/check-runtime-abi.py ../build/hisielec/package/root/histb612-audio-test/hisielec-prototype
 ```
 
-依赖脚本需本机apt下载源、Python pip、基础C/C++工具和网络，不使用sudo。宿主工具安装在工作目录。厂商EGL头文件来自SDK下已有Qt构建输入，libMali来自首次审计保存的板端库，脚本对缺失输入明确失败，不伪造替代库。Mali库与既有Qt参考库哈希一致，后续应补齐从固定SDK来源取库的完整引导流程。
+依赖脚本需本机apt下载源、Python pip、基础C/C++工具和网络，不使用sudo。宿主工具安装在工作目录。厂商 EGL 头文件和 libMali 来自 SDK 的 out/hi3798mv200/hi3798mv2dmo/，不再依赖私人审计副本。库文件仍检查已验证的 SHA-256，缺少输入时明确失败。
 
 工具链使用Arm GCC8.3、其配套libstdc++，以及海思SDK glibc2.22头文件和启动文件。wrapper显式设置C++、编译器、依赖、Linux6.12 UAPI及glibc头文件的顺序，避免旧sysroot与编译器include-fixed错误混用。已用链接跟踪确认crt1/crti/libc来自SDK2.22；完整包78个ELF的GLIBC版本需求均不高于2.22；板端为Debian9/glibc2.24，纯SDK rootfs尚未验证。
 

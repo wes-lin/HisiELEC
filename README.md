@@ -1,10 +1,15 @@
 # HisiELEC
 
+当前内核流程已统一到 SDK `histb-common-v1`：版本 `6.12.0-YYYYMMDD`，日期后缀由 SDK 统一生成。HisiELEC 与 Debian、EmuELEC 使用同一内核、Logo 保护、USB/TF/eMMC 启动配置和配套模块；详见 SDK 的 `docs/common-platform.md`。
+
 面向 Hi3798MV200 的电视媒体系统：先在已验证的厂商用户态环境上验证 Linux 6.12 + Kodi 原生海思后端，Buildroot 系统化后置。
 
 2026-11-03 起测试板改用 `debian-for-hi3798` 的 Debian 12，已验证配套内核、Mali 界面、1080p 原生硬解和 HDMI 音频，并通过开机启动及设置保存测试。只维护 Debian 12；旧环境通过记录保留为历史证据。状态与限制见 [Debian 12 接入记录](docs/DEBIAN12.md)。
 
 规划日期：2026-10-30。已完成 Kodi 21.3 源码交叉编译、HiSTB 窗口系统和原生 VDEC/WIN 适配，已上板运行Estuary界面和H.264/HEVC Main10硬解。Main10异步调度卡顿已修正并获得用户流畅、基本同步确认；已新增256MiB媒体池下的4K HEVC试验路径，用户确认流畅，但HDR转SDR颜色/亮度仍异常，seek有旧帧释放告警。先前失联本轮未复现，长时间稳定性仍需验证。尚未制作 Buildroot 配方或可启动系统镜像。现有 SDK、Qt 播放器、EmuELEC 工程保留为独立参考工程。
+
+6.12 完整系统入口：`bash build.sh`，自动构建 SDK、Debian、Kodi 和系统镜像。
+先用 `bash build.sh --plan` 查看依赖顺序，见 [镜像构建说明](docs/images.md)。
 
 ## 产品目标
 

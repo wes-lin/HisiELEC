@@ -1,11 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 source "$(dirname "$0")/build-env.sh"
-include="$HISIELEC_SDK/sample/qt-player/build/gpu/include"
-mali="$HISIELEC_WORK/audit/libMali.board.so"
+include="$HISIELEC_SDK/out/hi3798mv200/hi3798mv2dmo/include"
+mali="$HISIELEC_SDK/out/hi3798mv200/hi3798mv2dmo/lib64/share/libMali.so"
 prefix="$HISIELEC_WORK/depends/aarch64-linux-gnu-release"
 test -r "$include/EGL/fbdev_window.h"
 test -r "$mali"
+# Use the SDK library directly, rather than a private board-audit copy.
+printf '%s  %s\n' 385cc9271dbed7a26a18f7f0e1df1383f5f8fdb804c89045be9cb49a80c9784d "$mali" | sha256sum -c -
 mkdir -p "$prefix/include" "$prefix/lib/pkgconfig"
 for folder in EGL GLES2 KHR; do cp -a "$include/$folder" "$prefix/include/"; done
 # GLES3 headers would falsely advertise GLES3 support in Kodi's finder.

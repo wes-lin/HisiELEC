@@ -35,7 +35,16 @@ def checksum_tree(directory):
 
 
 app = archive('hisielec-kodi21.3-bookworm.tar.gz', output / 'prototype', ['.'])
-support = archive('board-support.tar.gz', output, ['kernel-candidate', 'gpu/modules'])
+sdk = Path(os.environ.get('HISIELEC_SDK', project.parent / 'HiSTBLinuxV100R005C00SPC060-6.12'))
+platform = Path(os.environ.get('HISTB_PLATFORM_WORK', sdk / 'out/hi3798mv200_6.12/platform'))
+candidate = platform / 'bookworm/kernel-candidate'
+subprocess.run(['python3', str(sdk / 'scripts/kernel612/build/common-profile.py'), 'check', '--candidate', str(candidate)], check=True)
+# Preserve the package layout expected by the board-side installer.
+with tempfile.TemporaryDirectory(prefix='board-support.', dir=output) as temporary:
+    support_tree = Path(temporary)
+    shutil.copytree(candidate, support_tree / 'kernel-candidate')
+    shutil.copytree(candidate / 'gpu', support_tree / 'gpu/modules')
+    support = archive('board-support.tar.gz', support_tree, ['kernel-candidate', 'gpu/modules'])
 with tempfile.TemporaryDirectory(prefix='bundle.', dir=output) as temporary:
     bundle = Path(temporary)
     shutil.copytree(project, bundle / 'HisiELEC', ignore=shutil.ignore_patterns('__pycache__', '.git'))

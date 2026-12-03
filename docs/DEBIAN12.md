@@ -25,8 +25,8 @@ H.264 和 1080p HEVC Main10 均确认使用原生后端，用户确认 Main10 �
 ## 构建与安装
 
 ```sh
-bash scripts/build-bookworm-kernel.sh
-python3 scripts/package-bookworm-kernel.py
+bash ../HiSTBLinuxV100R005C00SPC060-6.12/build.sh sdk
+bash ../HiSTBLinuxV100R005C00SPC060-6.12/build.sh sdk --reuse-sdk
 ```
 
 输出在 `~/histb/build/hisielec/bookworm/`。构建脚本复制现有 media-probe 构建树到独立目录，
@@ -157,9 +157,9 @@ PHY 和 xHCI，复用内核通用 xHCI 驱动。所有共享 CRG 操作使用掩
 ```sh
 mkdir -p ../build/hisielec/wifi-probe
 HISIELEC_WORK="$PWD/../build/hisielec/wifi-probe" HISIELEC_KERNEL_WIFI=1 \
-  bash scripts/build-bookworm-kernel.sh
+  bash ../HiSTBLinuxV100R005C00SPC060-6.12/build.sh sdk
 HISIELEC_WORK="$PWD/../build/hisielec/wifi-probe" \
-  python3 scripts/package-bookworm-kernel.py
+  bash ../HiSTBLinuxV100R005C00SPC060-6.12/build.sh sdk --reuse-sdk
 ```
 
 候选版本为 `6.12.0-hisielec-wifi`，须配套重建媒体和 GPU 模块，不能混用原模块。
@@ -496,7 +496,8 @@ Kodi 网络设置基础版已接入，入口、安装、实测及限制见 [系�
 
 ### 256MiB 媒体池恢复及 4K 硬解复测
 
-用户明确要求恢复验证 256MiB 配置。使用 `prepare-cma-variant.py` 对实际运行的
+用户明确要求恢复验证 256MiB 配置。使用 `prepare-cma-variant.py`（该脚本已于
+2026-11-14 随零引用清理移除，以下为当时的历史实验记录）对实际运行的
 `6.12.0-hisielec-wifi` FIP 只修改 DT 的 MMZ pool size；BL31、Image、GPU/Wi-Fi
 节点和模块保持不变。候选 14753556 字节，SHA256
 `ab9523decc353b8f590278f1a83cfb270b774e9234b1d6ae64854fe0fe4552da`。
@@ -527,14 +528,14 @@ UHD 路径此前使用固定 USER 帧率恢复；现改为 PTS 恢复，1080p �
 
 ### 2026-11-04：内核版本日期后缀与重编上板
 
-内核发布名改为 `6.12.0-YYYYMMDD`：`build-bookworm-kernel.sh` 注入
+内核发布名改为 `6.12.0-YYYYMMDD`：SDK `release-date.sh` 生成
 `HISTB_PLATFORM_RELEASE`，`stage-bookworm-kernel.sh` 按该格式动态校验。
 本次以 Wi-Fi 变体（xHCI + `hi3798mv200-media-wifi.dtb`）重编并写入，
 运行版本为 `6.12.0-20261104`。
 
 写入前完整备份 p6：板端 `kernel-20261104/kernel-before.bin`，33554432 字节，
 SHA256 `3f2476b321a98320185eea047202a674f3c812fad2315d05a2d5325abcd4a933`。
-候选 FIP 以 192 MiB 媒体池构建，上板前用 `prepare-cma-variant.py` 调整为 256 MiB，
+候选 FIP 以 192 MiB 媒体池构建，上板前用 `prepare-cma-variant.py`（已移除）调整为 256 MiB，
 14753556 字节，SHA256 `455c752896ca2543cc7c09249ef7556fa4c96ee4010e4307f7e647f1994a337e`，
 写入后精确回读一致。
 
@@ -614,7 +615,6 @@ dmesg 无 BUG/Oops/Call trace/vermagic 错误。
 `systemctl start hisielec` 后 3 秒内恢复 `ThreadRun YES`、`OPEN START`、
 `PhyOutputEnable YES`，Kodi 正常起播，待机标记被清除。崩溃退出（非 0 状态）
 仍保留画面交给 `Restart=on-failure`。
-
 
 ### 2026-11-05：food.mp4 软件视频偏色修复
 
