@@ -7,6 +7,17 @@
     "commit": "a3a448d26b8d560a65655dab2cd122994dc4e146",
     "status": "Debian 12 native 720p/1080p GUI selectable in Kodi menu with confirmed application restart; H264/Main10 native decode and seeks validated; HTTP over SSH loopback, ASS font/color/position/motion and synthetic default PGS display/clearing validated; HDR deferred; EDID-based automatic HDMI refresh validated at 24 and 50 Hz with restore to 60 Hz; 93-minute Main10 full-film soak and 13-stage stability suite passed on 6.12.0-hisielec"
   },
+  "iptv_simple": {
+    "url": "https://github.com/kodi-pvr/pvr.iptvsimple.git",
+    "tag": "21.11.0-Omega",
+    "commit": "fe95755432cd16acfdadac2926780bac088179ac",
+    "version": "21.11.0",
+    "pugixml_url": "https://github.com/zeux/pugixml/releases/download/v1.14/pugixml-1.14.tar.gz",
+    "pugixml_sha256": "2f10e276870c64b1db6809050a75e11a897a8d7456c4be5c6b2e35a11168a015",
+    "pugixml_version": "1.14",
+    "inputstreams": "optional; ffmpegdirect/adaptive/rtmp are not bundled",
+    "playlist_policy": "no user playlist, EPG URL or credentials in images"
+  },
   "buildroot": {
     "status": "deferred"
   },

@@ -21,7 +21,13 @@ network_dynamic = subprocess.check_output(['readelf', '-d', str(installed / 'lib
 for soname in ['libsmbclient.so.0', 'libnfs.so.13']:
     if '[' + soname + ']' not in network_dynamic:
         raise SystemExit('Kodi was built without required network library: ' + soname)
+# Run for normal builds and --reuse-kodi alike: never publish a system without
+# the pinned binary IPTV addon. This only consumes build inputs, not device data.
+subprocess.run(['bash', str(root / 'scripts/build-iptvsimple.sh')], check=True)
+iptv = work / 'iptv-build/addon'
+subprocess.run(['python3', str(root / 'scripts/iptv-package.py'), '--check', str(iptv)], check=True)
 shutil.copytree(installed, base, dirs_exist_ok=True)
+shutil.copytree(iptv, base / 'share/kodi/addons/pvr.iptvsimple', dirs_exist_ok=True)
 (base / 'lib/kodi/addons').mkdir(parents=True, exist_ok=True)
 shutil.copytree(root / 'addons', base / 'share/kodi/addons', dirs_exist_ok=True)
 subprocess.run(['python3', str(root / 'scripts/configure-bookworm-skin.py'), str(base)], check=True)

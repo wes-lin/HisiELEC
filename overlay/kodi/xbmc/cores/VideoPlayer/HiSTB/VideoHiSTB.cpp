@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "VideoHiSTB.h"
+#include "AnnexB.h"
 #include "ServiceBroker.h"
 #include "cores/VideoPlayer/DVDClock.h"
 #include "cores/VideoPlayer/DVDCodecs/DVDFactoryCodec.h"
@@ -49,7 +50,8 @@ bool VideoCodec::Open(CDVDStreamInfo& hints,CDVDCodecOptions&)
      hints.width<=0||hints.height<=0||hints.width>3840||hints.height>2160||
      (hints.codec!=AV_CODEC_ID_HEVC&&(hints.width>1920||hints.height>1080)))return false;
   m_hints=hints;
-  if(hints.extradata.GetSize()) {
+  if(hints.extradata.GetSize() &&
+     !HasAnnexBStartCode(hints.extradata.GetData(),hints.extradata.GetSize())) {
     if(!m_converter.Open(hints.codec,hints.extradata.GetData(),hints.extradata.GetSize(),true))return false;
     m_convert=m_converter.NeedConvert();
   }
@@ -94,7 +96,8 @@ void VideoCodec::Reset()
   m_dropBeforePts=DVD_NOPTS_VALUE;
   m_outputWait={};m_pollTimeouts=0;
   m_converter.Close();m_convert=false;
-  if(m_hints.extradata.GetSize()) {
+  if(m_hints.extradata.GetSize() &&
+     !HasAnnexBStartCode(m_hints.extradata.GetData(),m_hints.extradata.GetSize())) {
     if(!m_converter.Open(m_hints.codec,m_hints.extradata.GetData(),m_hints.extradata.GetSize(),true))m_failed=true;
     else m_convert=m_converter.NeedConvert();
   }
