@@ -682,7 +682,26 @@ class Settings(xbmcgui.WindowXMLDialog):
         self.refresh()
 
 
-window = Settings('HisiELECSettings.xml', ADDON.getAddonInfo('path'), 'Default', '1080i')
+def settings_skin_dir():
+    """Pick the layout directory matching the active skin, else Default.
+
+    Kodi resolves an add-on window XML from the named folder and does not fall
+    back on its own when that folder lacks the file, so an unpatched third-party
+    skin would leave the settings dialog unopenable.
+    """
+    try:
+        skin = xbmc.getSkinDir()
+    except Exception:
+        skin = ''
+    if skin and skin != 'Default':
+        candidate = os.path.join(ADDON.getAddonInfo('path'), 'resources', 'skins', skin,
+                                 '1080i', 'HisiELECSettings.xml')
+        if os.path.isfile(candidate):
+            return skin
+    return 'Default'
+
+
+window = Settings('HisiELECSettings.xml', ADDON.getAddonInfo('path'), settings_skin_dir(), '1080i')
 window.doModal()
 del window
 CLIENT.stop()

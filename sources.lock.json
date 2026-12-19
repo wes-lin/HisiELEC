@@ -18,6 +18,18 @@
     "inputstreams": "optional; ffmpegdirect/adaptive/rtmp are not bundled",
     "playlist_policy": "no user playlist, EPG URL or credentials in images"
   },
+  "contuary_skin": {
+    "url": "https://github.com/kontell/skin.contuary.git",
+    "branch": "omega",
+    "tag": null,
+    "commit": "0974a89cbe6a8e6a9992550848a1e4f4a004d233",
+    "version": "2.5.0",
+    "xbmc_gui": "5.17.0",
+    "default_skin": "skin.contuary",
+    "fallback_skin": "skin.estuary",
+    "fallback_policy": "Estuary stays installed and enabled as Kodi's built-in default skin name; the image default is Contuary so a failed Contuary load still finds a working skin",
+    "patches": "patches/contuary/0001-settings-distribution-entry.patch adds the HisiELEC settings entry and hides the Event log item"
+  },
   "buildroot": {
     "status": "deferred"
   },

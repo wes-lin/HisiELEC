@@ -257,6 +257,12 @@ def prepare(args):
     logind = args.output / 'etc/systemd/logind.conf.d'
     logind.mkdir(parents=True)
     shutil.copy2(PROJECT / 'runtime/logind-power-key.conf', logind / '50-hisielec-power.conf')
+    # The remote is a USB dongle with no working hardware wakeup, so a real S3
+    # suspend can never be woken. Keep only the designed display standby.
+    sleepconf = args.output / 'etc/systemd/sleep.conf.d'
+    sleepconf.mkdir(parents=True)
+    shutil.copy2(PROJECT / 'runtime/sleep-no-suspend.conf',
+                 sleepconf / '50-hisielec-no-suspend.conf')
     (args.output / 'etc/hostname').write_text('HisiELEC\n')
     hosts = subprocess.check_output(['debugfs', '-R', 'cat /etc/hosts', str(args.base)], text=True,
                                     stderr=subprocess.DEVNULL).splitlines()

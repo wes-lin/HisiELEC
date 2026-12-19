@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory(prefix='bundle.', dir=output) as temporary:
         'Check: bash HisiELEC/scripts/deploy-bookworm.sh --check\n'
         'Install: bash HisiELEC/scripts/deploy-bookworm.sh --install-deps --enable\n'
         'Run on the target board as root. Kernel switching remains manual.\n'
-        'Instructions/limitations: HisiELEC/docs/DEBIAN12.md\n')
+        'Instructions/limitations: HisiELEC/docs/BUILD.md\n')
     checksum_tree(bundle)
     complete = archive('hisielec-debian12-basic.tar.gz', bundle, ['.'])
 files = [app, support, complete]

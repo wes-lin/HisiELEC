@@ -1,0 +1,19 @@
+--- a/xml/Settings.xml
++++ b/xml/Settings.xml
+@@ -55,9 +55,16 @@
+ 						<icon>icons/settings/sysinfo.png</icon>
+ 					</item>
+ 					<item>
++						<label>$ADDON[script.hisielec.settings 32000]</label>
++						<onclick>RunScript(script.hisielec.settings)</onclick>
++						<icon>icons/settings/libreelec.png</icon>
++						<visible>System.AddonIsEnabled(script.hisielec.settings)</visible>
++					</item>
++					<item>
+ 						<label>$LOCALIZE[31067]</label>
+ 						<onclick>ActivateWindow(eventlog)</onclick>
+ 						<icon>icons/settings/eventlog.png</icon>
++						<visible>false</visible>
+ 					</item>
+ 				</content>
+ 			</control>

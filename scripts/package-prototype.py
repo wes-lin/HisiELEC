@@ -26,8 +26,14 @@ for soname in ['libsmbclient.so.0', 'libnfs.so.13']:
 subprocess.run(['bash', str(root / 'scripts/build-iptvsimple.sh')], check=True)
 iptv = work / 'iptv-build/addon'
 subprocess.run(['python3', str(root / 'scripts/iptv-package.py'), '--check', str(iptv)], check=True)
+# Stage the pinned Contuary skin with the distribution patches applied. This
+# only consumes build inputs; the image default skin is set from userdata, so
+# the upstream checkout never carries device settings.
+subprocess.run(['bash', str(root / 'scripts/build-contuary-skin.sh')], check=True)
+contuary = work / 'contuary-build/addon'
 shutil.copytree(installed, base, dirs_exist_ok=True)
 shutil.copytree(iptv, base / 'share/kodi/addons/pvr.iptvsimple', dirs_exist_ok=True)
+shutil.copytree(contuary, base / 'share/kodi/addons/skin.contuary', dirs_exist_ok=True)
 (base / 'lib/kodi/addons').mkdir(parents=True, exist_ok=True)
 shutil.copytree(root / 'addons', base / 'share/kodi/addons', dirs_exist_ok=True)
 subprocess.run(['python3', str(root / 'scripts/configure-bookworm-skin.py'), str(base)], check=True)
@@ -71,6 +77,7 @@ addon_lib = root / 'addons/script.hisielec.settings/resources/lib'
 for name in ['network-service', 'network-service.py', 'network-address.py', 'network-dhcp-hook', 'enable-settings.sh', 'kodi-temperature', 'configure-kodi-defaults.py']:
     shutil.copy2(addon_lib / name, base / name)
 shutil.copytree(root / 'runtime/userdata', base / 'default-userdata', dirs_exist_ok=True)
+subprocess.run(['python3', str(root / 'scripts/check-product-defaults.py'), str(base)], check=True)
 fonts = base / 'etc/fonts'
 fonts.mkdir(parents=True, exist_ok=True)
 (fonts / 'fonts.conf').write_text('''<?xml version="1.0"?>

@@ -1,6 +1,7 @@
 #!/bin/bash
-# Delegate the complete 6.12 dependency build to the SDK.
+# Compatibility entry: the workspace owns dependency scheduling.
 set -euo pipefail
-project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-sdk=${HISTB_SDK_ROOT:-${HISIELEC_SDK:-$project/../HiSTBLinuxV100R005C00SPC060-6.12}}
-exec bash "$sdk/build.sh" hisielec "$@"
+workspace=${HISTB_WORKSPACE_ROOT:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)}
+while [[ ! -f "$workspace/workspace.lock.json" && "$workspace" != / ]]; do workspace=$(dirname "$workspace"); done
+[[ -f "$workspace/workspace.lock.json" ]] || { echo 'Set HISTB_WORKSPACE_ROOT to the histb-workspace checkout' >&2; exit 1; }
+exec bash "$workspace/build.sh" hisielec "$@"

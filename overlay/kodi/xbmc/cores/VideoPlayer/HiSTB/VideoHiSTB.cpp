@@ -47,7 +47,7 @@ void VideoCodec::Register()
 bool VideoCodec::Open(CDVDStreamInfo& hints,CDVDCodecOptions&)
 {
   if((hints.codec!=AV_CODEC_ID_H264&&hints.codec!=AV_CODEC_ID_HEVC)||
-     hints.width<=0||hints.height<=0||hints.width>3840||hints.height>2160||
+     hints.width<=0||hints.height<=0||hints.width>4096||hints.height>2160||
      (hints.codec!=AV_CODEC_ID_HEVC&&(hints.width>1920||hints.height>1080)))return false;
   m_hints=hints;
   if(hints.extradata.GetSize() &&

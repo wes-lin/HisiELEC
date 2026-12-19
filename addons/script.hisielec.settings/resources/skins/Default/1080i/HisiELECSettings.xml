@@ -50,7 +50,7 @@
             <width>240</width>
             <height>55</height>
             <aligny>center</aligny>
-            <font>font24_title</font>
+            <font>font25_title</font>
             <textcolor>white</textcolor>
             <label>$INFO[ListItem.Label]</label>
           </control>
@@ -68,7 +68,7 @@
             <width>240</width>
             <height>55</height>
             <aligny>center</aligny>
-            <font>font24_title</font>
+            <font>font25_title</font>
             <textcolor>white</textcolor>
             <label>$INFO[ListItem.Label]</label>
           </control>
@@ -262,7 +262,7 @@
                 <textoffsetx>40</textoffsetx>
                 <width>1256</width>
                 <height>63</height>
-                <font>font24_title</font>
+                <font>font25_title</font>
                 <textcolor>blue</textcolor>
                 <info>ListItem.Label</info>
                 <visible>true</visible>
@@ -348,7 +348,7 @@
                 <textoffsetx>40</textoffsetx>
                 <width>1256</width>
                 <height>63</height>
-                <font>font24_title</font>
+                <font>font25_title</font>
                 <textcolor>blue</textcolor>
                 <info>ListItem.Label</info>
                 <visible>true</visible>
@@ -441,7 +441,7 @@
               <top>10</top>
               <width>300</width>
               <height>30</height>
-              <font>font24_title</font>
+              <font>font25_title</font>
               <textcolor>white</textcolor>
               <info>ListItem.Label</info>
               <visible>true</visible>
@@ -603,7 +603,7 @@
               <top>10</top>
               <width>300</width>
               <height>30</height>
-              <font>font24_title</font>
+              <font>font25_title</font>
               <textcolor>white</textcolor>
               <info>ListItem.Label</info>
               <visible>true</visible>
@@ -740,7 +740,7 @@
         <texturefocus border="40" colordiffuse="FF12B2E7">button-fo.png</texturefocus>
         <texturenofocus colordiffuse="71FFFFFF" border="40">button-nofo.png</texturenofocus>
         <label />
-        <font>font13_title</font>
+        <font>font14</font>
         <textcolor>white</textcolor>
         <align>center</align>
         <onup>1100</onup>
@@ -757,7 +757,7 @@
         <texturefocus border="40" colordiffuse="FF12B2E7">button-fo.png</texturefocus>
         <texturenofocus colordiffuse="71FFFFFF" border="40">button-nofo.png</texturenofocus>
         <label />
-        <font>font13_title</font>
+        <font>font14</font>
         <textcolor>white</textcolor>
         <align>center</align>
         <onup>1100</onup>

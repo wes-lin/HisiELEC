@@ -1,5 +1,7 @@
 <settings version="2">
   <resolutions />
+  <setting id="lookandfeel.skin">skin.contuary</setting>
+  <setting id="lookandfeel.font">Arial</setting>
   <setting id="locale.temperatureunit">c</setting>
   <setting id="services.esenabled">true</setting>
   <setting id="services.esallinterfaces">false</setting>

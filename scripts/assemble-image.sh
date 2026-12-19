@@ -10,11 +10,13 @@ base=${HISIELEC_BASE_IMAGE:-$root/artifacts/hisielec-base/bookworm-arm64.img}
 platform=${HISTB_PLATFORM_WORK:-$sdk/out/hi3798mv200_6.12/platform}/bookworm/kernel-candidate
 [[ -f $base ]] || { echo "Missing HisiELEC base: $base; run bash ../HiSTBLinuxV100R005C00SPC060-6.12/build.sh hisielec-base first" >&2; exit 1; }
 python3 "$sdk/scripts/kernel612/build/common-profile.py" check --candidate "$platform"
+python3 "$project/scripts/check-product-defaults.py" "$work/bookworm/prototype"
 mkdir -p "$work"
 workspace=$(mktemp -d "$work/image-overlay.XXXXXX")
 trap 'rm -rf "$workspace"' EXIT
 python3 "$project/scripts/prepare-image-overlay.py" --base "$base" \
   --application "$work/bookworm/prototype" --platform "$platform" --output "$workspace/overlay"
+python3 "$project/scripts/check-image-defaults.py" "$workspace/overlay"
 slim=()
 # `--slim "$@"` would expand to a bare `--slim` when no arguments are passed,
 # silently forcing slim mode on every image.  Pass it only when asked.

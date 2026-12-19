@@ -123,7 +123,7 @@ struct histb_video *histb_video_open_sized(int hevc, unsigned fps_milli, unsigne
     struct histb_video *s;
     struct color_key key={HI_TRUE,0};
     int uhd=width>1920||height>1080;
-    if(!width||!height||width>3840||height>2160||(uhd&&!hevc))return NULL;
+    if(!width||!height||width>4096||height>2160||(uhd&&!hevc))return NULL;
     if(uhd&&!uhd_pool_ready()){
         fprintf(stderr,"HiSTB UHD requires a tested MMZ pool of at least 256 MiB\n");
         return NULL;
