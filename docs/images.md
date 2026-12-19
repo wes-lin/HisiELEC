@@ -1,7 +1,7 @@
 # HisiELEC 镜像组装
 
 在项目目录运行 `bash build.sh`，`--plan` 查看顺序；统一参数见
-[工作区构建](../../docs/build.md)。工作区直接扩展 Debian 软件包基础系统，
+[工作区构建](https://github.com/wes-lin/histb-workspace/blob/main/docs/build.md)。工作区直接扩展 Debian 软件包基础系统，
 不先生成完整 Debian 分区包或整盘镜像。
 
 HisiELEC 基础镜像追加字体、ALSA/XKB 数据、SMB/NFS 等系统依赖。

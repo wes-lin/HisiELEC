@@ -2,7 +2,7 @@
 
 完整构建在本仓库运行 `bash build.sh`，预览使用 `bash build.sh --plan`。
 调度器位于工作区；系统选择、复用和输出规则见
-[工作区构建](../../docs/build.md)。镜像组装见 [images.md](images.md)。
+[工作区构建](https://github.com/wes-lin/histb-workspace/blob/main/docs/build.md)。镜像组装见 [images.md](images.md)。
 
 ## 应用组件
 
