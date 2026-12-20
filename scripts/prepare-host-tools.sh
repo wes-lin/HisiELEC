@@ -2,6 +2,10 @@
 # Install build tools into a private directory; no sudo or system package changes.
 set -euo pipefail
 source "$(dirname "$0")/build-env.sh"
+if ! python3 -c 'from PIL import Image' 2>/dev/null; then
+    echo 'HisiELEC startup assets require host package python3-pil (Pillow).' >&2
+    exit 1
+fi
 mkdir -p "$HISIELEC_WORK/host-debs" "$HISIELEC_WORK/host"
 cd "$HISIELEC_WORK/host-debs"
 apt-get download cmake cmake-data ninja-build autoconf automake autotools-dev \

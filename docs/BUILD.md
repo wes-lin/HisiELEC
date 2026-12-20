@@ -6,6 +6,8 @@
 
 ## 应用组件
 
+宿主需要 Pillow 生成启动画面；Ubuntu/Debian 可安装 `sudo apt install python3-pil`。
+
 `scripts/build-env.sh` 设置 `HISIELEC_WORK`、`HISIELEC_SDK` 和私有宿主工具路径。
 统一构建依次调用宿主工具、工具链、UAPI、依赖和 Kodi 构建脚本，随后运行
 `package-prototype.py` 与 `check-runtime-abi.py`。`package-prototype.py` 是仍在使用的
