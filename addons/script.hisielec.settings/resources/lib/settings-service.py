@@ -125,7 +125,11 @@ class Backend:
             value = self.cache.get('network:scan', SCAN_TTL)
             if value is None:
                 value = self.modules['network'].main({'action': 'scan'})
-                self.cache.put('network:scan', value)
+                # An empty list usually means the adapter scanned too early;
+                # never pin that result for SCAN_TTL, let the next request try
+                # again once the driver has BSS entries.
+                if value:
+                    self.cache.put('network:scan', value)
             return value
 
     def scan_trigger(self):

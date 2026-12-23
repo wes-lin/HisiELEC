@@ -85,13 +85,10 @@ def decode_ssid(value):
     return data.decode('utf-8')
 
 
-def scan(iface):
-    run('ip', 'link', 'set', iface, 'up')
-    # ConnMan keeps a background scan cache, so LibreELEC's connection list
-    # appears instantly. Do the same: trigger a scan without waiting and read
-    # the kernel's cached BSS list, which returns in milliseconds.
-    run('iw', 'dev', iface, 'scan', 'trigger', check=False)
-    text = run('iw', 'dev', iface, 'scan', 'dump', check=False)
+SCAN_SETTLE = 3.0
+
+
+def parse_scan(text):
     networks = []
     for block in re.split(r'(?m)^BSS ', text)[1:]:
         ssid = re.search(r'^\s*SSID: (.*)$', block, re.M)
@@ -110,6 +107,24 @@ def scan(iface):
     for net in sorted(networks, key=lambda x: -x['signal']):
         unique.setdefault(net['ssid'], net)
     return list(unique.values())
+
+
+def scan(iface):
+    run('ip', 'link', 'set', iface, 'up')
+    # iw refuses to scan an interface that is down, and a trigger followed by
+    # an immediate dump reads an empty driver cache: the first scan after the
+    # link comes up used to return [] and get cached for the whole SCAN_TTL.
+    # A blocking scan waits for the kernel to finish, and the dump fallback
+    # covers drivers that reject a scan while one is still running.
+    text = run('iw', 'dev', iface, 'scan', check=False, timeout=10)
+    networks = parse_scan(text)
+    if not networks:
+        run('iw', 'dev', iface, 'scan', 'trigger', check=False)
+        deadline = time.monotonic() + SCAN_SETTLE
+        while not networks and time.monotonic() < deadline:
+            time.sleep(0.25)
+            networks = parse_scan(run('iw', 'dev', iface, 'scan', 'dump', check=False))
+    return networks
 
 
 def watchdog(verb):

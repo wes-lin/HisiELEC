@@ -104,6 +104,13 @@ class SettingsService(unittest.TestCase):
             time.sleep(0.01)
         self.assertEqual(self.client.call('network', 'scan'), [{'ssid': 'a'}])
 
+    def test_empty_scan_is_not_cached(self):
+        self.network.networks = []
+        self.assertEqual(self.client.call('network', 'scan'), [])
+        self.network.networks = [{'ssid': 'a'}]
+        self.assertEqual(self.client.call('network', 'scan'), [{'ssid': 'a'}])
+        self.assertEqual(len(self.calls(self.network, 'scan')), 2)
+
     def test_changes_are_pushed_to_subscribers(self):
         events = []
         received = threading.Event()
