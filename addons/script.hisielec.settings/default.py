@@ -5,6 +5,7 @@ import json
 import ipaddress
 import os
 import subprocess
+import sys
 import threading
 import xbmc
 import xbmcaddon
@@ -700,6 +701,49 @@ def settings_skin_dir():
             return skin
     return 'Default'
 
+
+def current_medium():
+    """Which storage booted this system: internal (eMMC) or external (TF/USB)."""
+    path = os.environ.get('HISTB_SWITCH_CMDLINE', '/proc/cmdline')
+    try:
+        with open(path, encoding='utf-8', errors='replace') as handle:
+            arguments = handle.read().split()
+    except OSError:
+        return ''
+    root = next((arg[len('root='):] for arg in arguments if arg.startswith('root=')), '')
+    if root in ('/dev/mmcblk0p8', '/dev/mmcblk0'):
+        return 'internal'
+    if root in ('/dev/mmcblk1p2', '/dev/sda2'):
+        return 'external'
+    return ''
+
+
+def switch_system():
+    """One-shot switch to the other boot medium; labels name no product."""
+    helper = os.environ.get('HISTB_SWITCH_HELPER', '/usr/sbin/histb-system-switch')
+    if not os.path.isfile(helper):
+        return False
+    medium = current_medium()
+    if medium == 'internal':
+        prompt = T(32185)
+    elif medium == 'external':
+        prompt = T(32186)
+    else:
+        return False
+    if not DIALOG.yesno(T(32184), prompt):
+        return False
+    try:
+        subprocess.run([helper, 'switch'], timeout=30,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        DIALOG.ok(T(32184), T(32187))
+        return False
+    return True
+
+
+if len(sys.argv) > 1 and sys.argv[1] == 'switch':
+    switch_system()
+    raise SystemExit(0)
 
 window = Settings('HisiELECSettings.xml', ADDON.getAddonInfo('path'), settings_skin_dir(), '1080i')
 window.doModal()

@@ -102,6 +102,8 @@ if [ -f "$product_keymap" ]; then
     cp "$product_keymap" "$kodi_data/userdata/keymaps/"
 fi
 "$base/bin/python3.11" "$base/configure-kodi-defaults.py" "$kodi_data/userdata/advancedsettings.xml"
+"$base/bin/python3.11" "$base/system-switch-label.py" "$kodi_data/userdata" || \
+    echo "System switch label unavailable; continuing to Kodi" >&2
 printf 'HisiELEC trial: %s\n' "$state"
 printf '%s\n' "$$" > "$state/launcher.pid"
 dmesg > "$state/kernel-before.log"

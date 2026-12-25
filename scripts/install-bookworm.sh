@@ -45,7 +45,7 @@ tar xzf "$archive" -C "$stage"
 rm -rf "$stage/modules"
 mkdir "$stage/modules"
 cp "$modules/"*.ko "$modules/kernel-release.txt" "$stage/modules/"
-cp "$script_dir/../runtime/"{start-kodi.sh,prepare-platform.sh,check-platform.sh,kodi-control,kodi-rpc.py} "$stage/"
+cp "$script_dir/../runtime/"{start-kodi.sh,prepare-platform.sh,check-platform.sh,kodi-control,kodi-rpc.py,system-switch-label.py} "$stage/"
 chmod 755 "$stage/"{start-kodi.sh,prepare-platform.sh,check-platform.sh,kodi-control}
 mkdir -p "$stage/etc/fonts" /var/cache/hisielec /var/lib/hisielec /var/log/hisielec
 cat > "$stage/default-userdata/sources.xml" <<'EOF'

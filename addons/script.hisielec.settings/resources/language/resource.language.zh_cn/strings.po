@@ -586,3 +586,27 @@ msgstr "[B]支持[/B]可通过我们的论坛获取：[CR]https://forum.libreele
 msgctxt "#32181"
 msgid "Useful information like version and architecture details, support and documentation links, and how to donate and support the project."
 msgstr "有用的信息，如版本和体系结构详细信息，支持和文档链接，以及如何捐赠和支持项目。"
+
+msgctxt "#32182"
+msgid "Switch to external system"
+msgstr "切换到外部系统"
+
+msgctxt "#32183"
+msgid "Switch to internal system"
+msgstr "切换到内部系统"
+
+msgctxt "#32184"
+msgid "Switch system"
+msgstr "切换系统"
+
+msgctxt "#32185"
+msgid "Switch to the external system? The system will restart."
+msgstr "确定切换到外部系统吗？系统将重新启动。"
+
+msgctxt "#32186"
+msgid "Switch to the internal system? The system will restart."
+msgstr "确定切换到内部系统吗？系统将重新启动。"
+
+msgctxt "#32187"
+msgid "System switch failed."
+msgstr "系统切换失败。"

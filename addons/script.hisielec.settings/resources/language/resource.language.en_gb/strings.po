@@ -586,3 +586,27 @@ msgstr "[B]Support[/B] is provided via our forum:[CR]https://forum.libreelec.tv[
 msgctxt "#32181"
 msgid "Useful information like version and architecture details, support and documentation links, and how to donate and support the project."
 msgstr "Useful information like version and architecture details, support and documentation links, and how to donate and support the project."
+
+msgctxt "#32182"
+msgid "Switch to external system"
+msgstr "Switch to external system"
+
+msgctxt "#32183"
+msgid "Switch to internal system"
+msgstr "Switch to internal system"
+
+msgctxt "#32184"
+msgid "Switch system"
+msgstr "Switch system"
+
+msgctxt "#32185"
+msgid "Switch to the external system? The system will restart."
+msgstr "Switch to the external system? The system will restart."
+
+msgctxt "#32186"
+msgid "Switch to the internal system? The system will restart."
+msgstr "Switch to the internal system? The system will restart."
+
+msgctxt "#32187"
+msgid "System switch failed."
+msgstr "System switch failed."

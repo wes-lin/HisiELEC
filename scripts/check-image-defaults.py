@@ -48,6 +48,17 @@ assert 'ExecStopPost=/opt/hisielec/hisielec-standby.sh' in standby_text, \
     'clean Kodi exit must enter display standby'
 assert 'hisielec-hdmi signal on' in standby_text, \
     'wake path must restore TMDS before Kodi starts'
+label = root / 'opt/hisielec/system-switch-label.py'
+assert label.is_file(), 'system switch label helper missing'
+assert 'SystemSwitchTarget' in label.read_text(encoding='utf-8'), \
+    'system switch label helper no longer writes the skin switch target'
+session = root / 'opt/hisielec/kodi-session.sh'
+assert 'system-switch-label.py' in session.read_text(encoding='utf-8'), \
+    'kodi-session must refresh the system switch label before Kodi starts'
+for shared in ('usr/sbin/histb-system-switch', 'etc/histb-bootargs-auto.bin',
+               'etc/histb-bootargs-force-emmc.bin'):
+    assert not (root / shared).exists(), \
+        'shared system switch input must come from common packaging, not the overlay: ' + shared
 
 print('Image defaults verified: no real suspend, power key owned by hisielec, '
-      'display standby wired to clean Kodi exit')
+      'display standby wired to clean Kodi exit, system switch label refreshed')

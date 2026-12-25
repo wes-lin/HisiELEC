@@ -1,0 +1,21 @@
+--- a/xml/DialogButtonMenu.xml
++++ b/xml/DialogButtonMenu.xml
+@@ -56,6 +56,18 @@
+ 						<visible>System.CanReboot</visible>
+ 					</item>
+ 					<item>
++						<label>$ADDON[script.hisielec.settings 32182]</label>
++						<onclick>Dialog.Close(shutdownmenu)</onclick>
++						<onclick>RunScript(script.hisielec.settings,switch)</onclick>
++						<visible>Skin.String(SystemSwitchTarget,external) + System.AddonIsEnabled(script.hisielec.settings)</visible>
++					</item>
++					<item>
++						<label>$ADDON[script.hisielec.settings 32183]</label>
++						<onclick>Dialog.Close(shutdownmenu)</onclick>
++						<onclick>RunScript(script.hisielec.settings,switch)</onclick>
++						<visible>Skin.String(SystemSwitchTarget,internal) + System.AddonIsEnabled(script.hisielec.settings)</visible>
++					</item>
++					<item>
+ 						<label>$LOCALIZE[20126] $INFO[system.profilename]</label>
+ 						<onclick>dialog.close(all,true)</onclick>
+ 						<onclick>System.LogOff</onclick>

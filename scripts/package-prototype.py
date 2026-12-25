@@ -71,7 +71,7 @@ shutil.rmtree(base / 'modules', ignore_errors=True)
 platform = Path(os.environ.get('HISTB_PLATFORM_WORK', sdk / 'out/hi3798mv200_6.12/platform')) / 'bookworm/kernel-candidate'
 subprocess.run(['python3', str(sdk / 'scripts/kernel612/build/common-profile.py'), 'check', '--candidate', str(platform)], check=True)
 shutil.copytree(platform / 'gpu', base / 'modules')
-for name in ['start-kodi.sh', 'kodi-session.sh', 'gui-mode.py', 'kodi-rpc.py', 'kodi-control', 'prepare-platform.sh', 'check-platform.sh', 'hisielec.service', 'hisielec-settings.service', 'hisielec-display.service', 'hisielec-power.service', 'hisielec-standby.sh', 'logind-power-key.conf', 'prepare-display.sh']:
+for name in ['start-kodi.sh', 'kodi-session.sh', 'gui-mode.py', 'kodi-rpc.py', 'kodi-control', 'prepare-platform.sh', 'check-platform.sh', 'hisielec.service', 'hisielec-settings.service', 'hisielec-display.service', 'hisielec-power.service', 'hisielec-standby.sh', 'logind-power-key.conf', 'prepare-display.sh', 'system-switch-label.py']:
     shutil.copy2(root / 'runtime' / name, base / name)
 addon_lib = root / 'addons/script.hisielec.settings/resources/lib'
 for name in ['network-service', 'network-service.py', 'network-address.py', 'network-dhcp-hook', 'enable-settings.sh', 'kodi-temperature', 'configure-kodi-defaults.py']:

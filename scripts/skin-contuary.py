@@ -64,6 +64,33 @@ def verify(target):
     eventlog = [i for i in entries if i.findtext('onclick') == 'ActivateWindow(eventlog)']
     if len(eventlog) != 1 or eventlog[0].findtext('visible') != 'false':
         raise SystemExit('Event log entry must remain present but hidden')
+    # The power menu carries the dynamic one-shot system switch: internal boot
+    # shows the external label, external boot the internal label.
+    button_menu = ET.parse(target / 'xml' / 'DialogButtonMenu.xml').getroot()
+    switch_items = []
+    for content in button_menu.iter('content'):
+        for item in list(content):
+            clicks = [click.text for click in item.findall('onclick')]
+            if 'RunScript(script.hisielec.settings,switch)' in clicks:
+                switch_items.append(item)
+    if len(switch_items) != 2:
+        raise SystemExit('expected two dynamic system switch entries in the power menu')
+    targets = {}
+    for item in switch_items:
+        visible = item.findtext('visible') or ''
+        label = item.findtext('label') or ''
+        if not label.startswith('$ADDON[script.hisielec.settings '):
+            raise SystemExit('system switch label must use the settings add-on strings')
+        if 'Skin.String(SystemSwitchTarget,external)' in visible:
+            targets['external'] = label
+        elif 'Skin.String(SystemSwitchTarget,internal)' in visible:
+            targets['internal'] = label
+        else:
+            raise SystemExit('system switch entry has an unexpected visibility: ' + visible)
+    if set(targets) != {'external', 'internal'} or targets['external'] == targets['internal']:
+        raise SystemExit('system switch entries must cover both target media uniquely')
+    if 'skin.estuary' in (target / 'xml' / 'DialogButtonMenu.xml').read_text(encoding='utf-8'):
+        raise SystemExit('power menu must not reference skin.estuary')
     fonts = ET.parse(target / 'xml' / 'Font.xml').getroot()
     if not any(x.get('id') == 'Arial' for x in fonts):
         raise SystemExit('skin lost its Arial fontset for CJK rendering')

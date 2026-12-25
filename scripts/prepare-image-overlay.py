@@ -234,7 +234,8 @@ def prepare(args):
     shutil.rmtree(app / 'modules', ignore_errors=True)
     shutil.copytree(args.platform / 'gpu', app / 'modules')
     for name in ['start-kodi.sh', 'kodi-session.sh', 'prepare-platform.sh', 'check-platform.sh',
-                 'kodi-control', 'kodi-rpc.py', 'hisielec-standby.sh', 'prepare-display.sh', 'gui-mode.py']:
+                 'kodi-control', 'kodi-rpc.py', 'hisielec-standby.sh', 'prepare-display.sh', 'gui-mode.py',
+                 'system-switch-label.py']:
         shutil.copy2(PROJECT / 'runtime' / name, app / name)
     subprocess.run(['python3', str(PROJECT / 'scripts/configure-bookworm-skin.py'), str(app)], check=True)
     fonts = app / 'etc/fonts'
