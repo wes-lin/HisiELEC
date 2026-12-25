@@ -21,14 +21,21 @@ VDEC → VPSS → WIN；GUI 和字幕通过 EGL/GLES → Mali/HIFB 输出。
 `overlay/kodi/xbmc/windowing/histb/`。帧生命周期、seek/reset、硬件背压和清理
 由对应后端维护，不引入第二个播放器时钟。普通软件视频保留 Kodi FFmpeg 路径。
 
-`runtime/` 保存显示准备、平台检查、Kodi 会话和电源入口；
-设置插件与系统 unit 分别由 `addons/`、`runtime/` 保存，镜像 overlay 在构建时生成。具体显示交接见
-[STARTUP-DISPLAY.md](STARTUP-DISPLAY.md)，设置服务见
+`runtime/` 保存显示准备（`prepare-display.sh`、`gui-mode.py`）、平台检查、
+Kodi 会话（`kodi-session.sh`）、系统切换标签（`system-switch-label.py`）和
+电源入口（`hisielec-standby.sh`、`hisielec-power.service`）；
+设置插件与系统 unit 分别由 `addons/`、`runtime/` 保存，镜像 overlay 在构建时生成。
+各 systemd 单元由 `prepare-image-overlay.py` 安装到 `/etc/systemd/system/`。
+具体显示交接见 [STARTUP-DISPLAY.md](STARTUP-DISPLAY.md)，设置与切换菜单见
 [SYSTEM-SETTINGS.md](SYSTEM-SETTINGS.md)。
 
 ## 发布边界
 
 三个系统消费同一公共内核包，模块必须同时匹配日期版本和文件校验值。
+公共打包器会向每个系统 rootfs 注入 `histb-resize-root`、
+`histb-system-switch` 及两份 64 KiB bootargs 镜像；HisiELEC overlay 只提供
+`/opt/hisielec` 下的应用与运行文件，不复制这些共享文件。
 rootfs 为 ext4，系统和设置持久化由当前 Debian 服务及应用路径管理。
 成品为 eMMC 分区包与 USB/TF 通用整盘镜像，不宣称具有只读系统、A/B 更新
-或原子回滚能力。发布包保留版本、校验清单和恢复所需的配套启动文件。
+或原子回滚能力。发布包保留版本、校验清单和恢复所需的配套启动文件
+（含 `bootargs-force-emmc.bin` 与 `emmc_bootargs_force_emmc.txt`）。

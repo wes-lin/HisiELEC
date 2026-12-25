@@ -8,8 +8,16 @@ HisiELEC 基础镜像追加字体、ALSA/XKB 数据、SMB/NFS 等系统依赖。
 `scripts/assemble-image.sh` 检查依赖，叠加 Kodi、设置/显示/电源服务和公共 GPU
 模块，调用 Debian 适配器及 SDK 镜像后端。缺少依赖或模块不匹配时停止发布。
 
+HisiELEC 的 overlay 只包含 `/opt/hisielec` 应用与 `/etc` 下的系统 unit/配置；
+`/usr/sbin/histb-resize-root`、`/usr/sbin/histb-system-switch` 及
+`/etc/histb-bootargs-auto.bin`、`/etc/histb-bootargs-force-emmc.bin` 由 SDK 公共
+打包器 `scripts/images/package.py` 注入，`check-image-defaults.py` 会拒绝 overlay
+重复提供这些文件。
+
 输出为工作区 `artifacts/images/hisielec/partitions/` 及
-`hisielec-mv200.img`。后者为 USB/TF 共用的整盘镜像。
+`hisielec-mv200.img`。后者为 USB/TF 共用的整盘镜像，分区包同时携带
+`bootargs.bin`、`bootargs-force-emmc.bin`、`emmc_bootargs.txt` 与
+`emmc_bootargs_force_emmc.txt`。
 `manifest.json`、`SHA256SUMS` 记录实际容量与构建身份。
 
 根文件系统按内容加 12% + 48 MiB 余量、向上取 16 MiB 整数倍，最低 512 MiB。

@@ -25,9 +25,10 @@ bootloader 和启动参数。卷标统一为 `HISTBBOOT`、`SYSTEM`。
 
 ## 功能与维护
 
-已集成 Kodi 原生视频后端、显示交接、系统设置、Wi-Fi 配置、SMB/NFS 客户端，
-以及 IPTV Simple Client。软件解码仍由 Kodi 的 FFmpeg 路径处理。
-当前实现、验证范围及限制分别记录在以下文档：
+已集成 Kodi 原生视频后端、显示交接、系统设置、Wi-Fi 配置、SMB/NFS 客户端、
+IPTV Simple Client，以及关机菜单中的一次性系统切换（内部 eMMC ↔ 外部 TF/USB）。
+软件解码仍由 Kodi 的 FFmpeg 路径处理。开关机菜单与设置项说明见
+[系统设置](docs/SYSTEM-SETTINGS.md)。当前实现、验证范围及限制分别记录在以下文档：
 
 - [架构与源码边界](docs/ARCHITECTURE.md)
 - [系统设置](docs/SYSTEM-SETTINGS.md)
@@ -35,6 +36,8 @@ bootloader 和启动参数。卷标统一为 `HISTBBOOT`、`SYSTEM`。
 - [启动画面交接](docs/STARTUP-DISPLAY.md)
 - [软件视频颜色修复](docs/SOFTWARE-VIDEO.md)
 - [验证方法](docs/VALIDATION.md)
+- [镜像组装](docs/images.md)
+- [构建与组件开发](docs/BUILD.md)
 
 HEVC Main10 解码不等于 HDR 输出。媒体格式、4K、字幕、遥控与网络环境的支持
 需按具体素材和设备验收；镜像离线校验不会被记作屏幕、声音或长稳测试通过。
